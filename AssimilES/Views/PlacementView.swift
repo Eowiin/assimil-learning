@@ -189,7 +189,7 @@ struct PlacementView: View {
         return ConversationSetup(profile: profile, turns: CalibrationOutcome.turns, intro: intro,
                                  onDone: { review, turns in
             finishCalibration(result, working: working, objectiveID: objective?.id, review: review, turns: turns)
-        })
+        }, embedded: true)
     }
 
     private func finishCalibration(_ result: PlacementResult, working: String, objectiveID: String?,

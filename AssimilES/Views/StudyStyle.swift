@@ -271,3 +271,26 @@ extension View {
         modifier(SessionChrome(title: title, step: step, showsCounter: showsCounter))
     }
 }
+
+/// Les ondes de la maquette au-dessus d'un micro : treize barres arrondies, pâles au
+/// repos, terracotta et animées pendant la prise.
+struct VoiceWaves: View {
+    let live: Bool
+    private static let heights: [CGFloat] = [7, 13, 20, 11, 22, 16, 9, 22, 17, 12, 19, 13, 7]
+
+    var body: some View {
+        TimelineView(.animation(paused: !live)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .center, spacing: 9) {
+                ForEach(Array(Self.heights.enumerated()), id: \.offset) { index, height in
+                    let scale = live ? 0.55 + 0.45 * abs(sin(t * 5 + Double(index) * 0.6)) : 1
+                    Capsule()
+                        .fill(live ? StudyStyle.accent : StudyStyle.secondary.opacity(0.28))
+                        .frame(width: 4, height: height * scale)
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .accessibilityHidden(true)
+    }
+}
