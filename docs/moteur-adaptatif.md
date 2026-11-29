@@ -82,8 +82,8 @@ conversation ou à l'écrit deux jours différents.
 | `POST /placement/evaluate` | `level`, `items[{objective_id, instruction, prompt, expected, also_correct, check, answer}]` (`instruction` optionnel) | `[{objective_id, verdict, analyse_courte}]`, `verdict` : `shown`, `correct_not_shown`, `wrong` |
 | `POST /session/generate-input` | `level`, `theme`, `objective`, `known_lemmas[]`, `new_lemmas[6-8]`, `target_words` | `text`, `sentences[{es, fr}]`, `coverage`, `unknown_lemmas[]`, `new_used[]`, `objective_hits[]` (places des phrases, ou null), `attempts`, `new_occurrences[{lemma, sentence, form}]` (étape 4c) |
 | `POST /tts` | `sentences[]` (40 au plus) | `audios[{text, audio}]` : un m4a par phrase, en base64 ; `seconds` |
-| `POST /conversation/start`, `/turn` | `profile` étendu : `level`, `objective`, `mode` (`roleplay`, `speed`), `allowed_lemmas[]`, `hints` (5b) ; `/turn` : `closing` (5b) | + `coverage`, `attempts` (null sans `allowed_lemmas`), `hints[{es, fr}]` (null sans demande) |
-| `POST /conversation/review` | + `objective` | + `objective_uses[{said, valide, analyse_courte}]`, `lemmas_produced[]` |
+| `POST /conversation/start`, `/turn` | `profile` étendu : `level`, `objective`, `mode` (`roleplay`, `speed`), `allowed_lemmas[]`, `hints` (5b) ; `/turn` : `closing` (5b), `ask` (6b) ; `history[]` : `ask` par message (6b) | + `coverage`, `attempts` (null sans `allowed_lemmas`), `hints[{es, fr}]` (null sans demande) |
+| `POST /conversation/review` | + `objective` | + `objective_uses[{said, valide, analyse_courte}]`, `lemmas_produced[]`, `searched[{fr, es, lemma, sentence, sentence_fr}]` (6b ; null au-delà de l'A1 sans demande ; `sentence`, `sentence_fr` en 6c, null si la phrase n'est pas dans une réplique de l'IA) |
 | `POST /writing/review` | `text`, `level`, `objective` | `corrections[]` (catégorie `orthographe` en plus), `corrected_text`, `objective_uses[]`, `lemmas_produced[]` |
 
 Tout champ nouveau est optionnel. Le serveur annonce l'API 2 depuis l'étape 3b, avec
@@ -336,3 +336,48 @@ verdict.
    - **Décision (6b, 6c)** : en A0-A1, le serveur transcrit avec l'amorce bilingue ;
      le français est repéré par l'IA, au récapitulatif ; un bouton « Je ne sais pas le
      dire » couvre le mot qui manque. À retirer s'il ne sert pas.
+   - **6b, le serveur** (`Ecoute`, `langue_d_ecoute`, `MotCherche`) :
+     - **L'écoute** : `es` (l'espagnol imposé) à partir de l'A2 et sans profil ;
+       `bilingue` en A0-A1 (la langue détectée par morceau, `AMORCE_BILINGUE`) ; `fr`
+       pour une demande (`ask`). Le filet : une transcription bilingue qui a des lettres
+       d'un autre alphabet que le latin est refaite en espagnol imposé.
+     - **Le jeu de rôle** : la consigne dit, à tous les niveaux, de donner l'espagnol
+       d'un passage dit en français, dans la conversation. Une demande part avec une
+       note à elle (`DEMANDE`) : donner le mot dans son rôle, inviter à dire la phrase,
+       sans autre question ; ni la note du tour ni la fin de scène (`closing` est
+       ignoré). Le message garde `ask` dans l'historique de l'app ; l'IA le lit comme
+       « en francés, porque no sabe decirlo », sans le marqueur, que l'API refuse.
+     - **Le récapitulatif** : en A0-A1, ou dès qu'une demande a été faite, la consigne
+       dit qu'un passage en français n'est pas une faute, et l'IA rend `searched`
+       (`fr`, `es`, `lemma` ; sans hésitation, sans doublon de lemme). Les demandes et
+       les passages de `searched` sont retirés avant `lemmas_produced`. Au-delà de
+       l'A1 sans demande, rien ne change. Pas d'appel de plus.
+     - **Essayé et écarté** : couper la prise sur ses pauses (0,3 s) pour une langue
+       par morceau. Whisper ne détecte la langue qu'une fois par fenêtre de 30 s, d'où
+       une prise « adaptée » à une seule langue en conversation. Mais sur les 20 prises,
+       autant de français gardé (11/14), moins d'espagnol (96,7 %), et des inventions
+       sur les morceaux courts.
+   - **6c, l'app** (2026-11-27), en deux PR :
+     - **6c-1, le bouton « Je ne sais pas le dire »** (`ConversationSession.ask`,
+       `ConversationSetup.allowsAsk`) : en A0-A1, au jeu de rôle et à la rafale (pas au
+       calibrage, ni en conversation libre). Il ouvre une prise en français, envoyée par
+       le même bouton micro (orange pendant la demande) avec `ask=true`. La demande se
+       garde dans l'historique (`ConversationMessage.ask`, écrit seulement quand il est
+       vrai : les conversations d'avant se lisent toujours) et s'affiche à part. Elle ne
+       compte pas parmi les 6 réponses, ne part jamais avec `closing`, et n'est pas un
+       temps du réflexe : le temps repart à la fin de la réplique qui donne le mot.
+     - **6c-2, les mots cherchés** (`SearchedWord`, `SearchedWords`) : le serveur rend
+       aussi, pour chaque mot, la phrase de l'IA qui le donne (`sentence`, recopiée mot
+       pour mot) et sa traduction (`sentence_fr`), dans le même appel. Il ne la garde
+       que si elle est bien dans une réplique de l'IA (casse, ponctuation et accents
+       mis à part) et qu'elle est traduite : une phrase inventée ferait une carte
+       fausse. Essai : `essais/cherches.py`.
+       - **Au récapitulatif**, une section « Les mots que tu as cherchés » : l'espagnol,
+         puis le français dit. Au jeu de rôle et à la rafale, « Ils rejoignent tes
+         révisions de vocabulaire ».
+       - **En cartes** : chaque mot devient une carte `recognize` du paquet
+         `lexique-es`, comme un mot du texte du bloc 2. Inconnu de l'état, il y entre
+         « vu », source `searched` ; connu sans phrase, il la reçoit et garde sa source ;
+         déjà muni d'une phrase, il garde sa carte. Recto la phrase de l'IA, la forme
+         donnée en gras ; verso sa traduction. Sans phrase gardée : l'espagnol seul au
+         recto, le français dit au verso. La carte s'annonce « Nouveau · mot cherché ».

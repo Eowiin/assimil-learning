@@ -12,14 +12,15 @@ struct SoundCheckView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     if let sentence = check.current {
                         Text("Phrase \(check.index + 1) sur \(check.sentences.count)")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.sans(.subheadline, .semibold))
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("sounds-progress")
                         Text(sentence)
-                            .font(.system(.title, design: .serif))
-                            .padding(16)
+                            .font(.serif())
+                            .padding(.vertical, 16)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 18))
+                            .overlay(alignment: .top) { Hairline() }
+                            .overlay(alignment: .bottom) { Hairline() }
                             .accessibilityIdentifier("sounds-sentence")
                     }
                 }
@@ -42,7 +43,7 @@ struct SoundCheckView: View {
                 if check.phase == .recording {
                     Button("Annuler", systemImage: "xmark") { check.cancelRecording() }
                         .labelStyle(.iconOnly)
-                        .font(.title3)
+                        .font(.serif(.title3))
                         .frame(width: 52, height: 52)
                         .background(StudyStyle.surface, in: Circle())
                         .accessibilityLabel("Annuler la prise")
@@ -103,7 +104,7 @@ struct SoundCheckView: View {
         case .failed(let reason):
             VStack(spacing: 8) {
                 Text(reason)
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)
                 HStack {
@@ -121,7 +122,7 @@ struct SoundCheckView: View {
 
     private func hint(_ text: String) -> some View {
         Text(text)
-            .font(.subheadline)
+            .font(.sans(.subheadline))
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 20)

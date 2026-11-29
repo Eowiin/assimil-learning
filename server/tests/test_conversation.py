@@ -5,10 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import main
-from app.conversation import (CONSIGNE, CONSIGNE_CORRECTION, FIN_DE_SCENE, Amorce, Amorces, Correction,
-                              Corrections, Profil, amorces_propres, consigne, note_du_tour)
+from app.conversation import (CONSIGNE, CONSIGNE_CHERCHES, CONSIGNE_CORRECTION, DEMANDE, FIN_DE_SCENE,
+                              Amorce, Amorces, Correction, Corrections, CorrectionsCherches,
+                              Message, MotCherche, MotTrouve, Profil, amorces_propres, consigne, langue_d_ecoute,
+                              mots_cherches_propres, note_du_tour, sans_francais)
 from app.llm import LLMIndisponible
 from app.moteurs import Reglages
+from app.prises import Carnet
 
 
 class Faux:
@@ -32,10 +35,13 @@ class Faux:
             Amorce(es="quiero", fr="je veux"), Amorce(es="No sé si…", fr="Je ne sais pas si…"),
             Amorce(es="Prefiero…", fr="Je préfère…")])
         self.demandes_amorces: list[list[dict]] = []
+        # Les mots cherchés que rend un récapitulatif de débutant (étape 6b).
+        self.cherches: list[MotCherche] = []
 
-    def ecouter(self, audio: bytes, contexte: str | None = None) -> str:
+    def ecouter(self, audio: bytes, contexte: str | None = None, langue: str = "es") -> str:
         assert audio == b"audio-du-tour"
         self.contexte = contexte
+        self.langue = langue
         return self.entendu
 
     def repondre(self, messages):
@@ -60,6 +66,8 @@ class Faux:
         self.modele = modele
         if self.recap is not None:
             return self.recap
+        if modele is CorrectionsCherches:
+            return CorrectionsCherches(searched=self.cherches)
         assert modele is Corrections
         return Corrections(corrections=[Correction(
             said="Yo soy cansado", corrected="Estoy cansado",
@@ -285,7 +293,8 @@ def test_la_consigne_previent_des_erreurs_de_transcription():
 
 def test_review_sans_phrase_de_l_eleve(client, faux):
     corps = client.post("/conversation/review", json={"history": HISTORIQUE}).json()
-    assert corps == {"corrections": [], "objective_uses": None, "lemmas_produced": None}
+    assert corps == {"corrections": [], "objective_uses": None, "lemmas_produced": None,
+                     "searched": None}
     assert faux.messages is None
 
 
@@ -346,3 +355,158 @@ def test_derniere_reponse_l_ia_conclut_sans_amorces(client, faux):
     assert corps["hints"] is None
     assert faux.demandes_amorces == []
 
+
+
+# --- le crosstalk (étape 6b) ---------------------------------------------------------
+
+AUDIO = {"audio": ("tour.m4a", b"audio-du-tour", "audio/mp4")}
+
+
+def test_langue_d_ecoute():
+    assert langue_d_ecoute(None) == "es"
+    assert langue_d_ecoute(Profil(level="A0")) == "bilingue"
+    assert langue_d_ecoute(Profil(level="A1")) == "bilingue"
+    assert langue_d_ecoute(Profil(level="A2")) == "es"
+    assert langue_d_ecoute(Profil(level="B1"), demande=True) == "fr"
+    assert langue_d_ecoute(None, demande=True) == "fr"
+
+
+@pytest.mark.parametrize(("niveau", "attendue"), [("A0", "bilingue"), ("B1", "es")])
+def test_turn_ecoute_selon_le_niveau(client, faux, niveau, attendue):
+    client.post("/conversation/turn", data={"profile": json.dumps({"level": niveau})}, files=AUDIO)
+    assert faux.langue == attendue
+
+
+def test_turn_sans_profil_ecoute_en_espagnol(client, faux):
+    client.post("/conversation/turn", files=AUDIO)
+    assert faux.langue == "es"
+
+
+# --- Les prises gardées pour l'essai du crosstalk -----------------------------------
+
+def test_sans_la_variable_aucune_prise_n_est_gardee(client):
+    assert client.app.state.prises is None
+
+
+def test_les_prises_des_debutants_sont_gardees_au_format_de_l_essai(client, faux, tmp_path):
+    client.app.state.prises = Carnet(tmp_path / "prises")
+    historique = json.dumps([{"role": "assistant", "content": "¿Qué quieres comer?"}])
+    for _ in range(2):
+        client.post("/conversation/turn", files=AUDIO, data={
+            "profile": json.dumps({"level": "A0"}), "history": historique})
+    assert (tmp_path / "prises" / "01.m4a").read_bytes() == b"audio-du-tour"
+    assert (tmp_path / "prises" / "02.m4a").exists()
+    notes = json.loads((tmp_path / "prises" / "entendu.json").read_text())
+    assert notes["1"]["entendu"] == faux.entendu
+    assert notes["1"]["replique"] == "¿Qué quieres comer?"
+
+
+@pytest.mark.parametrize(("niveau", "demande"), [("B1", False), ("A0", True)])
+def test_seules_les_prises_ecoutees_dans_les_deux_langues_sont_gardees(client, tmp_path, niveau, demande):
+    client.app.state.prises = Carnet(tmp_path)
+    client.post("/conversation/turn", files=AUDIO,
+                data={"profile": json.dumps({"level": niveau}), "ask": str(demande).lower()})
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_une_prise_qui_ne_se_garde_pas_ne_fait_pas_echouer_le_tour(client, tmp_path):
+    bloque = tmp_path / "fichier"
+    bloque.write_text("pas un dossier")
+    client.app.state.prises = Carnet(bloque / "prises")
+    reponse = client.post("/conversation/turn", files=AUDIO, data={"profile": json.dumps({"level": "A0"})})
+    assert reponse.status_code == 200
+
+
+def test_le_carnet_se_lit_dans_l_environnement(tmp_path):
+    assert Carnet.depuis_environnement({}) is None
+    assert Carnet.depuis_environnement({"ASSIMIL_GARDER_PRISES": str(tmp_path)}).dossier == tmp_path
+
+
+def test_une_demande_s_ecoute_en_francais_et_l_ia_donne_le_mot(client, faux):
+    faux.entendu = "couteau"
+    profil = {"level": "A0", "words": ["aprovechar"]}
+    corps = client.post("/conversation/turn", files=AUDIO,
+                        data={"profile": json.dumps(profil), "ask": "true", "closing": "true"}).json()
+    assert faux.langue == "fr"
+    assert corps["heard"] == "couteau"
+    derniere = faux.messages[-1]["content"]
+    assert "«couteau»" in derniere and DEMANDE in derniere
+    # Une demande n'est pas une réponse : ni fin de scène, ni la note habituelle du tour.
+    assert FIN_DE_SCENE not in derniere and "aprovechar" not in derniere
+
+
+def test_une_demande_passee_reste_une_demande_pour_l_ia(client, faux):
+    historique = [*HISTORIQUE, {"role": "user", "content": "couteau", "ask": True},
+                  {"role": "assistant", "content": "Un cuchillo. ¡Dilo tú!"}]
+    client.post("/conversation/turn", data={"history": json.dumps(historique), "text": "Quiero un cuchillo"})
+    demande = faux.messages[-3]
+    # Le marqueur reste chez nous : l'API de Mistral n'accepte que le rôle et le texte.
+    assert set(demande) == {"role", "content"}
+    assert "«couteau»" in demande["content"] and "francés" in demande["content"]
+
+
+def test_review_d_un_debutant_releve_les_mots_cherches(client, faux):
+    faux.cherches = [MotCherche(fr="couteau", es="cuchillo", lemma="Cuchillo"),
+                     MotCherche(fr="un couteau", es="un cuchillo", lemma="cuchillo"),
+                     MotCherche(fr="", es="tenedor", lemma="tenedor")]
+    historique = [*HISTORIQUE, {"role": "user", "content": "Quiero un couteau"}]
+    corps = client.post("/conversation/review", json={"history": historique, "level": "A0"}).json()
+    assert faux.modele is CorrectionsCherches
+    assert CONSIGNE_CHERCHES in faux.messages[0]["content"]
+    assert corps["searched"] == [{"fr": "couteau", "es": "cuchillo", "lemma": "cuchillo",
+                                  "sentence": None, "sentence_fr": None}]
+
+
+def test_review_rend_la_phrase_du_partenaire(client, faux):
+    """Étape 6c : la phrase qui donne le mot, et sa traduction, font la carte."""
+    faux.cherches = [MotCherche(fr="couteau", es="cuchillo", lemma="cuchillo",
+                                sentence="aqui tiene el cuchillo", sentence_fr="Voici le couteau."),
+                     MotCherche(fr="fourchette", es="tenedor", lemma="tenedor",
+                                sentence="Aquí está el tenedor.", sentence_fr="Voici la fourchette.")]
+    historique = [*HISTORIQUE, {"role": "user", "content": "couteau", "ask": True},
+                  {"role": "assistant", "content": "¡Claro! Aquí tiene el cuchillo. ¿Algo más?"}]
+    corps = client.post("/conversation/review", json={"history": historique, "level": "A0"}).json()
+    assert "sentence_fr" in faux.messages[0]["content"]
+    assert corps["searched"] == [
+        {"fr": "couteau", "es": "cuchillo", "lemma": "cuchillo",
+         "sentence": "aqui tiene el cuchillo", "sentence_fr": "Voici le couteau."},
+        # Le partenaire ne l'a jamais dite : pas de phrase.
+        {"fr": "fourchette", "es": "tenedor", "lemma": "tenedor", "sentence": None, "sentence_fr": None}]
+
+
+def test_review_au_dela_de_l_a1_ne_change_pas(client, faux):
+    historique = [*HISTORIQUE, {"role": "user", "content": "Yo soy cansado"}]
+    corps = client.post("/conversation/review", json={"history": historique, "level": "B1"}).json()
+    assert faux.modele is Corrections
+    assert CONSIGNE_CHERCHES not in faux.messages[0]["content"]
+    assert corps["searched"] is None
+
+
+def test_review_une_demande_suffit_et_se_dit_comme_telle(client, faux):
+    historique = [*HISTORIQUE, {"role": "user", "content": "couteau", "ask": True}]
+    corps = client.post("/conversation/review", json={"history": historique, "level": "B1"}).json()
+    assert faux.modele is CorrectionsCherches
+    assert "Élève (demande) : couteau" in faux.messages[1]["content"]
+    assert corps["searched"] == []
+
+
+def test_mots_cherches_propres():
+    mots = [MotCherche(fr=" pain ", es=" pan ", lemma=" Pan "), MotCherche(fr="x", es="", lemma="y")]
+    assert mots_cherches_propres(mots) == [MotTrouve(fr="pain", es="pan", lemma="pan")]
+
+
+def test_la_phrase_doit_etre_entiere_et_traduite():
+    historique = [Message(role="assistant", content="¿Quieres pan? Toma el pan."),
+                  Message(role="user", content="Comment on dit beurre ?")]
+    mot = lambda phrase, fr: MotCherche(fr="pain", es="pan", lemma="pan", sentence=phrase, sentence_fr=fr)
+    assert mots_cherches_propres([mot("Toma el pan.", "Prends le pain.")], historique)[0].sentence == "Toma el pan."
+    # Un bout de mot ne suffit pas, ni une phrase sans traduction, ni une phrase de l'élève.
+    for phrase, fr in [("oma el pa", "x"), ("Toma el pan.", " "), ("Comment on dit beurre", "x")]:
+        assert mots_cherches_propres([mot(phrase, fr)], historique)[0].sentence is None
+
+
+def test_sans_francais():
+    phrases = ["Quiero un… comment on dit… un couteau, por favor.", "Comment on dit", "Hola"]
+    assert sans_francais(phrases, ["comment on dit", "un couteau"]) == [
+        "Quiero un… … , por favor.", "Hola"]
+    assert sans_francais(["Hola"], []) == ["Hola"]

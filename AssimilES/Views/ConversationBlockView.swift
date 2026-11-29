@@ -23,7 +23,7 @@ struct ConversationBlockContent: View {
             if let objective {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(objective.title)
-                        .font(.title3.weight(.semibold))
+                        .font(.serif(.title3))
                     Text(objective.rule)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -32,7 +32,7 @@ struct ConversationBlockContent: View {
             }
             Text("L'IA joue une scène où l'objectif vient tout seul. Parle autant que tu veux, "
                  + "puis touche Terminer : le récapitulatif dit où tu l'as employé.")
-                .font(.subheadline)
+                .font(.sans(.subheadline))
                 .foregroundStyle(.secondary)
             if session.blocks.parts[SessionConversation.part] != nil {
                 Label(tallyLine, systemImage: "checkmark.circle.fill")
@@ -54,7 +54,7 @@ struct ConversationBlockContent: View {
             }
             if let unavailable {
                 Text(unavailable)
-                    .font(.caption)
+                    .font(.sans(.caption))
                     .foregroundStyle(.secondary)
             }
         }
@@ -91,7 +91,8 @@ struct ConversationBlockContent: View {
         onOpen()
         opened = ConversationSetup(profile: profile, turns: SessionConversation.roleplayTurns, intro: intro,
                                    closesScene: true, limitHint: "La scène est finie : touche Terminer",
-                                   playbackRate: LearnerLevel.playbackRate(profile.level), onReview: { review in
+                                   playbackRate: LearnerLevel.playbackRate(profile.level),
+                                   allowsAsk: LearnerLevel.isBeginner(profile.level), onReview: { review in
             try? SessionConversation.record(review, in: session, pack: pack, at: .now, in: context)
             try? context.save()
         })

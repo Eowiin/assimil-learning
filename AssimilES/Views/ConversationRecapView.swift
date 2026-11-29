@@ -12,6 +12,10 @@ struct ConversationRecapView: View {
     var earlier = ErrorPatterns()
     /// Les temps de réaction d'une rafale. Nil : une autre conversation.
     var reflex: ReflexMeter? = nil
+    /// Les mots que l'apprenant a cherchés (étape 6c). Nil ou vide : pas de section.
+    var searched: [SearchedWord]? = nil
+    /// Les mots cherchés deviennent des cartes (le jeu de rôle, la rafale) : on le dit.
+    var searchedBecomeCards = false
     let retry: () async -> Void
 
     var body: some View {
@@ -32,12 +36,12 @@ struct ConversationRecapView: View {
     private func reflexSummary(_ reflex: ReflexMeter, average: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Réflexe", systemImage: "bolt.fill")
-                .font(.headline)
+                .font(.sans(.headline))
                 .foregroundStyle(StudyStyle.accent)
             Text(average)
                 .accessibilityIdentifier("reflex-average")
             Text(reflex.bestStreakLabel)
-                .font(.subheadline)
+                .font(.sans(.subheadline))
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("reflex-best")
         }
@@ -63,18 +67,19 @@ struct ConversationRecapView: View {
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("recap-retry")
                 Text("La conversation est gardée sur l'iPhone, même sans récapitulatif.")
-                    .font(.footnote)
+                    .font(.sans(.footnote))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, minHeight: 200)
         case .done(let corrections):
             if let objectiveUses { objective(objectiveUses) }
+            if let searched, !searched.isEmpty { searchedWords(searched) }
             if corrections.isEmpty { clean } else { list(corrections) }
             if let correctedText, !corrections.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Ton texte corrigé")
-                        .font(.title3.weight(.semibold))
+                        .font(.serif(.title3))
                     Text(correctedText)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
@@ -91,7 +96,7 @@ struct ConversationRecapView: View {
                 .font(.system(size: 44))
                 .foregroundStyle(StudyStyle.accent)
             Text("Aucune faute relevée")
-                .font(.title3.weight(.semibold))
+                .font(.serif(.title3))
                 .accessibilityIdentifier("recap-clean")
             Text(correctedText == nil ? "Tout ce que tu as dit était correct." : "Tout ce que tu as écrit était correct.")
                 .foregroundStyle(.secondary)
@@ -102,7 +107,7 @@ struct ConversationRecapView: View {
     @ViewBuilder
     private func list(_ corrections: [ConversationCorrection]) -> some View {
         Text(corrections.count == 1 ? "Une phrase à reprendre" : "\(corrections.count) phrases à reprendre")
-            .font(.title3.weight(.semibold))
+            .font(.serif(.title3))
             .accessibilityIdentifier("recap-count")
         ForEach(Array(corrections.enumerated()), id: \.offset) { _, correction in
             card(correction)
@@ -114,7 +119,7 @@ struct ConversationRecapView: View {
     private func objective(_ uses: [ObjectiveUse]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(correctedText == nil ? "Objectif du jour" : "Objectif rappelé")
-                .font(.title3.weight(.semibold))
+                .font(.serif(.title3))
             if uses.isEmpty {
                 Text("Tu ne l'as pas employé cette fois.")
                     .foregroundStyle(.secondary)
@@ -127,7 +132,7 @@ struct ConversationRecapView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(use.said)
                         Text(use.analysis)
-                            .font(.subheadline)
+                            .font(.sans(.subheadline))
                             .foregroundStyle(.secondary)
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -139,6 +144,33 @@ struct ConversationRecapView: View {
         .studySection()
     }
 
+    /// Ce qu'on a dit en français ou demandé, et comment ça se dit.
+    private func searchedWords(_ words: [SearchedWord]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Les mots que tu as cherchés")
+                .font(.serif(.title3))
+            ForEach(Array(words.enumerated()), id: \.offset) { _, word in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(word.es)
+                        .font(.serif(.body))
+                    Text(word.fr)
+                        .font(.sans(.subheadline))
+                        .foregroundStyle(.secondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("recap-searched-word")
+            }
+            if searchedBecomeCards {
+                Label("Ils rejoignent tes révisions de vocabulaire.", systemImage: "rectangle.stack.badge.plus")
+                    .font(.sans(.caption))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .studySection()
+    }
+
     private func card(_ correction: ConversationCorrection) -> some View {
         let written = correctedText != nil
         let diff = WordDiff.compare(said: correction.said, corrected: correction.corrected, accents: written)
@@ -146,12 +178,12 @@ struct ConversationRecapView: View {
             line(label: written ? "Tu as écrit" : "Tu as dit", words: diff.said, mark: .removed)
             line(label: "Correct", words: diff.corrected, mark: .added)
             Text(correction.explanation)
-                .font(.subheadline)
+                .font(.sans(.subheadline))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let text = Self.recurrence(of: correction, in: earlier) {
                 Label(text, systemImage: "arrow.counterclockwise")
-                    .font(.caption.weight(.medium))
+                    .font(.sans(.caption, .medium))
                     .foregroundStyle(StudyStyle.accent)
                     .accessibilityIdentifier("recap-recurring")
             }
@@ -182,7 +214,7 @@ struct ConversationRecapView: View {
     private func line(label: String, words: [WordDiff.Word], mark: Mark) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(.caption.weight(.medium))
+                .font(.sans(.caption, .medium))
                 .foregroundStyle(.secondary)
             styled(words, mark: mark)
                 .fixedSize(horizontal: false, vertical: true)

@@ -11,7 +11,7 @@ struct FlowText: View {
         verdicts.reduce(Text("")) { partial, verdict in
             partial + coloured(verdict) + Text(" ")
         }
-        .font(.title3)
+        .font(.serif(.title3))
     }
 
     private func coloured(_ verdict: WordVerdict) -> Text {

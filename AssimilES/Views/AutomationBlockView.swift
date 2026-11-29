@@ -17,8 +17,12 @@ struct AutomationBlockContent: View {
     @State private var speedSetup: ConversationSetup?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(AutomationPart.allCases) { part in row(part) }
+        let parts = Array(AutomationPart.allCases)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(parts) { part in
+                if part != parts.first { Hairline() }
+                row(part)
+            }
         }
         .navigationDestination(item: $openedPart) { part in destination(part) }
     }
@@ -29,27 +33,10 @@ struct AutomationBlockContent: View {
         return Button {
             open(part)
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: done ? "checkmark.circle.fill" : part.symbol)
-                    .font(.title2)
-                    .foregroundStyle(StudyStyle.accent)
-                    .frame(width: 44, height: 44)
-                    .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 14))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(part.title).font(.headline)
-                    Text(state.detail).font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                if state.openable {
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .contentShape(Rectangle())
+            ProgramRow(dot: done ? StudyStyle.sage : state.openable ? StudyStyle.accent : StudyStyle.hairline,
+                       title: part.title, detail: state.detail, meta: nil, chevron: state.openable, detailLines: 2)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ProgramRowStyle())
         .disabled(!state.openable)
         .accessibilityIdentifier("automation-\(part.rawValue)")
     }
@@ -83,6 +70,7 @@ struct AutomationBlockContent: View {
                                            targetSeconds: SessionAutomation.speedSeconds,
                                            title: AutomationPart.speed.title, topic: theme?.es,
                                            measuresReflex: true,
+                                           allowsAsk: LearnerLevel.isBeginner(profile.level),
                                            onReview: { review in
                 try? SessionConversation.record(review, in: session, pack: pack, part: AutomationPart.speed.key,
                                                 at: .now, in: context)
@@ -155,14 +143,12 @@ struct WritingView: View {
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StudyStyle.paper)
-        .navigationTitle(isReviewed ? "Correction" : "Court écrit")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .sessionChrome(isReviewed ? "Correction" : "Court écrit")
         .toolbar {
             // Le clavier cache le bas de l'écran : le compteur reste en vue au-dessus.
             ToolbarItemGroup(placement: .keyboard) {
                 Text("\(count) / \(range.upperBound)")
-                    .font(.footnote.weight(.semibold))
+                    .font(.sans(.footnote, .semibold))
                     .monospacedDigit()
                     .fixedSize()
                     .foregroundStyle(countColor)
@@ -195,12 +181,12 @@ struct WritingView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(prompt)
-                        .font(.headline)
+                        .font(.sans(.headline))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("writing-prompt")
                     if let objective {
                         Text(objective.rule)
-                            .font(.subheadline)
+                            .font(.sans(.subheadline))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -226,7 +212,7 @@ struct WritingView: View {
                     .frame(maxWidth: .infinity)
                 case .failed(let reason):
                     Text(reason)
-                        .font(.subheadline)
+                        .font(.sans(.subheadline))
                         .foregroundStyle(.red)
                     send(label: "Réessayer")
                 case .editing, .reviewed:
@@ -243,7 +229,7 @@ struct WritingView: View {
         let tooLong = count > range.upperBound
         return Text(tooLong ? "\(count) mots · un peu long, vise \(range.upperBound) au plus"
                             : "\(count) mot\(count > 1 ? "s" : "") · vise \(range.lowerBound) à \(range.upperBound)")
-            .font(.footnote.weight(.medium))
+            .font(.sans(.footnote, .medium))
             .monospacedDigit()
             .foregroundStyle(countColor)
             .accessibilityIdentifier("writing-count")
