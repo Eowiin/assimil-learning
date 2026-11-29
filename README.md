@@ -1,4 +1,4 @@
-# Assimil Espagnol — app iOS personnelle
+# lalang — app iOS personnelle d'espagnol
 
 Le livre et l'audio Assimil réunis dans une app iPhone, pour faire sa séance
 quotidienne sans être assis au bureau.
@@ -947,16 +947,14 @@ refonte d'octobre 2026 :
 
 ### L'icône
 
-L'icône versionnée est un « ñ » dont le tilde est une onde, sur le bleu des actions
-(`AppIcon`, régénérée par `tools/make-icon.swift`). Sur le Mac de travail, l'app porte
-l'icône d'Assimil aux couleurs de l'Espagne (`AppIconAssimil`) : c'est la marque
-d'Assimil, elle reste donc **hors dépôt** comme le reste du contenu, et `Local.xcconfig`
-(hors dépôt lui aussi) la choisit. `AssimilES.xcconfig` vaut `AppIcon` par défaut et
-inclut `Local.xcconfig` s'il existe : un clone du dépôt compile avec le « ñ ».
+L'icône de lalang (`AppIcon`) : deux formes en miroir, couleur papier sur terracotta,
+un « ll » ou deux voix qui se répondent. Ses sources sont les SVG de `tools/icone/`
+(claire, sombre, teintée) ; `swift tools/make-icon.swift` en régénère les PNG.
 
-`tools/assimil-icon.swift` fabrique l'icône locale à partir de celle de l'app Assimil
-(App Store, 1024 × 1024) : le drapeau en bandes parallèles à la coupure du logo, aux
-couleurs officielles (#AA151B, #F1BF00).
+`AssimilES.xcconfig` vaut `AppIcon` et inclut `Local.xcconfig` (hors dépôt) s'il existe,
+qui peut désigner une autre icône gardée hors dépôt. `tools/assimil-icon.swift` fabriquait
+ainsi l'icône d'Assimil aux couleurs de l'Espagne (`AppIconAssimil`) ; elle n'est plus
+choisie depuis lalang.
 
 ## Construire l'app
 
