@@ -145,6 +145,84 @@ Si la prononciation ou la langue ne se chargent pas, le serveur démarre quand m
 `gpu` vaut `null` quand `nvidia-smi` ne répond pas dans WSL2. Dans ce cas, le pilote
 NVIDIA de Windows n'est pas vu, et les modèles tourneront sur le processeur.
 
+## Allumer le serveur depuis l'app
+
+Réglages, Serveur, « Allumer le serveur » : l'app réveille le PC s'il dort, démarre le
+serveur, et attend que le voyant passe au vert. « Arrêter le serveur » rend la carte
+graphique. Le serveur ne démarre jamais tout seul : seulement à la demande.
+
+```
+iPhone ──Tailscale──▶ NAS : reveil.py ──Wake-on-LAN──▶ PC
+iPhone ──Tailscale──▶ PC : /lanceur ──▶ lanceur.py (WSL2) ──▶ uvicorn
+```
+
+- Le **réveil** (`reveil/`) tourne sur le NAS, toujours allumé et sur le réseau de la
+  maison. L'iPhone ne peut pas envoyer le paquet Wake-on-LAN lui-même : c'est une
+  diffusion locale, qui ne traverse pas Tailscale.
+- Le **lanceur** (`lanceur/`) tourne dans WSL2 dès que Windows démarre, session
+  ouverte ou non. Il ne charge rien : il démarre et arrête le serveur sur demande.
+  Bibliothèque standard seulement.
+
+### 1. Le PC : Wake-on-LAN et mot de passe
+
+- Le Wake-on-LAN activé dans le BIOS et dans les propriétés de la carte réseau
+  (Gestionnaire de périphériques, onglet Gestion de l'alimentation et Avancé). Note
+  l'adresse MAC de la carte : `ipconfig /all`, ligne « Adresse physique ».
+- Un mot de passe sur le compte Windows : le réveil à distance allume un PC qu'on
+  n'a pas devant soi. Windows Hello (code PIN, visage) garde l'ouverture rapide.
+- Tailscale en **Run unattended** (icône de Tailscale, Preferences) : sans ça, il ne se
+  connecte qu'une fois la session ouverte, et le PC réveillé resterait injoignable
+  devant l'écran de verrouillage.
+
+### 2. Les secrets du serveur, dans WSL2
+
+Le lanceur ne passe pas par `~/.bashrc` : il lit `~/.config/assimil/serveur.env`
+(une ligne `CLE=valeur` par réglage, hors du dépôt).
+
+```bash
+mkdir -p ~/.config/assimil
+printf 'MISTRAL_API_KEY=…\n' > ~/.config/assimil/serveur.env
+chmod 600 ~/.config/assimil/serveur.env
+```
+
+Les autres variables du tableau ci-dessus s'y ajoutent de la même façon. Le journal du
+serveur va dans `~/.cache/assimil/serveur.log`.
+
+### 3. Le lanceur, dans PowerShell en administrateur (Windows)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File \\wsl$\Ubuntu\home\<toi>\assimil-learning\server\lanceur\installer-tache.ps1
+```
+
+Le script crée la tâche planifiée « Assimil - lanceur du serveur » (au démarrage,
+session ouverte ou non : Windows demande ton mot de passe pour ça), ajoute
+`tailscale serve --bg --set-path /lanceur 8001`, puis lance la tâche. Options :
+`-Distro` (sinon la distribution par défaut) et `-Dossier` (sinon
+`~/assimil-learning/server`).
+
+Vérifier : `curl.exe http://localhost:8001/etat` sous Windows, puis
+`https://nom-du-pc….ts.net/lanceur/etat` sur l'iPhone.
+
+### 4. Le réveil, sur le NAS (UGREEN, application Docker)
+
+1. Copie le dossier `server/reveil` sur le NAS, par exemple dans `docker/assimil-reveil`.
+2. Dans `compose.yaml`, remplace `REVEIL_MAC` par la MAC du PC.
+3. Docker, Projet, Créer : choisis ce dossier, il trouve `compose.yaml`. Le conteneur
+   tourne en réseau de l'hôte (obligatoire pour la diffusion) et redémarre avec le NAS.
+
+Vérifier : `curl http://<IP Tailscale du NAS>:8765/etat`, puis, PC éteint,
+`curl -X POST http://<IP Tailscale du NAS>:8765/reveiller`.
+
+Si le PC ne se réveille pas alors que le NAS répond, essaie l'adresse de diffusion du
+réseau (`REVEIL_DIFFUSION`, par exemple `192.168.1.255`), et désactive le démarrage
+rapide de Windows (Options d'alimentation), qui empêche souvent le réveil après un arrêt.
+
+### 5. Dans l'app
+
+Réglages, Réveil du PC : l'adresse Tailscale du NAS (`100.x.y.z`, le port 8765 est pris
+par défaut). Le NAS est joint en HTTP simple, à l'intérieur de Tailscale, qui chiffre
+déjà tout ; iOS l'accepte pour une adresse IP.
+
 ## La langue
 
 `app/langue/` mesure ce qu'écrit l'IA : les lemmes d'un texte (spaCy,

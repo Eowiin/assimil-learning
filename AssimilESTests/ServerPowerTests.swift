@@ -1,0 +1,173 @@
+import Foundation
+import Testing
+@testable import AssimilES
+
+@Suite("Allumer le serveur : les adresses")
+struct ServerPowerAddressTests {
+
+    @Test("Le NAS : http et le port 8765 par défaut")
+    func nasDefaults() {
+        #expect(ServerPower.nasURL(from: " 100.64.0.2/ ")?.absoluteString == "http://100.64.0.2:8765")
+        #expect(ServerPower.nasURL(from: "100.64.0.2:9000")?.absoluteString == "http://100.64.0.2:9000")
+        #expect(ServerPower.nasURL(from: "https://nas.reseau.ts.net")?.absoluteString == "https://nas.reseau.ts.net")
+        #expect(ServerPower.nasURL(from: "  ") == nil)
+        #expect(ServerPower.nasURL(from: "ftp://nas") == nil)
+    }
+
+    @Test("Le lanceur vit sous /lanceur, à l'adresse du serveur")
+    func launcherPath() {
+        let base = HomeServer.baseURL(from: "pc.ts.net")!
+        #expect(ServerPower.launcherURL(base: base).appending(path: "etat").absoluteString
+                == "https://pc.ts.net/lanceur/etat")
+    }
+}
+
+/// Un PC imaginaire : éteint, réveillable, avec son lanceur et son serveur.
+private final class FakeHome: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _awake: Bool
+    private var _running = false
+    private var _wakes = 0
+    private var _starts = 0
+    private var _stops = 0
+    /// Ce que dit le lanceur après « démarrer » : nil, le serveur tourne.
+    var startError: String?
+    /// Le serveur tombe au chargement : le lanceur le constate.
+    var crashesWhileLoading = false
+    /// `tailscale serve` répond, mais le lanceur ne tourne pas.
+    var launcherMissing = false
+    /// Le serveur répond à /health après ce nombre d'interrogations.
+    var healthAfter = 1
+    private var healthPolls = 0
+
+    init(awake: Bool) { _awake = awake }
+
+    var wakes: Int { lock.withLock { _wakes } }
+    var starts: Int { lock.withLock { _starts } }
+    var stops: Int { lock.withLock { _stops } }
+
+    func nas(_ request: URLRequest) throws -> (Int, Data) {
+        lock.withLock {
+            _wakes += 1
+            _awake = true
+        }
+        return (200, Data(#"{"envoye":true}"#.utf8))
+    }
+
+    func pc(_ request: URLRequest) throws -> (Int, Data) {
+        try lock.withLock {
+            guard _awake else { throw URLError(.timedOut) }
+            let path = request.url!.path()
+            if path.hasPrefix("/lanceur") && launcherMissing { return (502, Data()) }
+            switch path {
+            case "/lanceur/etat":
+                if crashesWhileLoading && _running {
+                    _running = false
+                    return (200, Data(#"{"serveur":"arrete","erreur":"MISTRAL_API_KEY manquante"}"#.utf8))
+                }
+                return (200, Data(#"{"serveur":"\#(_running ? "lance" : "arrete")","erreur":null}"#.utf8))
+            case "/lanceur/demarrer":
+                _starts += 1
+                if let startError {
+                    return (200, Data(#"{"serveur":"arrete","erreur":"\#(startError)"}"#.utf8))
+                }
+                _running = true
+                return (200, Data(#"{"serveur":"lance","erreur":null}"#.utf8))
+            case "/lanceur/arreter":
+                _stops += 1
+                _running = false
+                return (200, Data(#"{"serveur":"arrete","erreur":null}"#.utf8))
+            case "/health":
+                guard _running && !crashesWhileLoading else { return (502, Data()) }
+                healthPolls += 1
+                guard healthPolls >= healthAfter else { return (502, Data()) }
+                return (200, Data(#"{"status":"ok","version":"t","api":2,"gpu":null}"#.utf8))
+            default:
+                return (404, Data())
+            }
+        }
+    }
+}
+
+@Suite("Allumer le serveur : le déroulé", .serialized)
+@MainActor
+struct ServerStarterTests {
+
+    private func setup(_ home: FakeHome) -> (ServerStarter, ServerStatus) {
+        _ = StubProtocol.session(host: "nas.test", home.nas)
+        let session = StubProtocol.session(host: "pc-power.ts.net", home.pc)
+        let starter = ServerStarter(session: session, pollInterval: .milliseconds(10),
+                                    pcTimeout: .seconds(2), serverTimeout: .seconds(2))
+        return (starter, ServerStatus(session: session))
+    }
+
+    @Test("PC éteint : le NAS le réveille, le lanceur démarre le serveur, le voyant passe au vert")
+    func wakeThenStart() async {
+        let home = FakeHome(awake: false)
+        home.healthAfter = 3
+        let (starter, status) = setup(home)
+        await starter.start(serverAddress: "pc-power.ts.net", nasAddress: "nas.test", status: status)
+        #expect(starter.phase == .idle)
+        #expect(status.isOnline)
+        #expect(home.wakes == 1)
+        #expect(home.starts == 1)
+    }
+
+    @Test("PC allumé : pas de réveil")
+    func alreadyAwake() async {
+        let home = FakeHome(awake: true)
+        let (starter, status) = setup(home)
+        await starter.start(serverAddress: "pc-power.ts.net", nasAddress: "nas.test", status: status)
+        #expect(status.isOnline)
+        #expect(home.wakes == 0)
+        #expect(home.starts == 1)
+    }
+
+    @Test("PC éteint sans NAS réglé : un message clair, aucune attente")
+    func noNAS() async {
+        let (starter, status) = setup(FakeHome(awake: false))
+        await starter.start(serverAddress: "pc-power.ts.net", nasAddress: "", status: status)
+        #expect(starter.phase == .failed("Le PC ne répond pas, et aucun NAS n'est réglé pour le réveiller"))
+    }
+
+    @Test("Le lanceur ne démarre pas le serveur : son erreur est affichée")
+    func startError() async {
+        let home = FakeHome(awake: true)
+        home.startError = "Lancement impossible : uv introuvable"
+        let (starter, status) = setup(home)
+        await starter.start(serverAddress: "pc-power.ts.net", nasAddress: "", status: status)
+        #expect(starter.phase == .failed("Lancement impossible : uv introuvable"))
+    }
+
+    @Test("Le serveur tombe au chargement : on n'attend pas quatre minutes")
+    func crashWhileLoading() async {
+        let home = FakeHome(awake: true)
+        home.crashesWhileLoading = true
+        let (starter, status) = setup(home)
+        await starter.start(serverAddress: "pc-power.ts.net", nasAddress: "", status: status)
+        #expect(starter.phase == .failed("MISTRAL_API_KEY manquante"))
+    }
+
+    @Test("Windows répond sans lanceur : on attend, puis on dit de vérifier la tâche")
+    func launcherMissing() async {
+        let home = FakeHome(awake: true)
+        home.launcherMissing = true
+        let (starter, status) = setup(home)
+        await starter.start(serverAddress: "pc-power.ts.net", nasAddress: "nas.test", status: status)
+        #expect(home.wakes == 0)
+        guard case .failed(let reason) = starter.phase else { Issue.record("pas d'échec"); return }
+        #expect(reason.contains("tâche planifiée"))
+    }
+
+    @Test("Arrêter : le lanceur arrête le serveur, le voyant passe au rouge")
+    func stop() async {
+        let home = FakeHome(awake: true)
+        let (starter, status) = setup(home)
+        await starter.start(serverAddress: "pc-power.ts.net", nasAddress: "", status: status)
+        #expect(status.isOnline)
+        await starter.stop(serverAddress: "pc-power.ts.net", status: status)
+        #expect(home.stops == 1)
+        #expect(starter.phase == .idle)
+        #expect(!status.isOnline)
+    }
+}

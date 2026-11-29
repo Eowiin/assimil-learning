@@ -10,6 +10,8 @@ struct AssimilESApp: App {
     @State private var nowPlaying: NowPlayingController?
     @State private var packs: PackStore
     @State private var server = AppEnvironment.fakeServer ? ServerStatus.fakeOnline() : ServerStatus()
+    /// « Allumer le serveur » : gardé ici pour survivre à la fermeture des Réglages.
+    @State private var starter = ServerStarter()
     /// Le texte du bloc 2 et sa voix, préparés en tâche de fond d'un écran à l'autre.
     @State private var absorption = AbsorptionPreparer()
     /// La voix des phrases du bloc 1, gardée sur le disque (étape 5c).
@@ -66,6 +68,7 @@ struct AssimilESApp: App {
                 .environmentObject(clock)
                 .environment(packs)
                 .environment(server)
+                .environment(starter)
                 .environment(absorption)
                 .environment(voices)
                 .task {

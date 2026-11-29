@@ -16,6 +16,9 @@ final class AppSettings: ObservableObject {
     @AppStorage("repetitionsPerSentence") var repetitionsPerSentence: Int = 3
     /// L'adresse du PC de la maison dans Tailscale (`HomeServer`). Vide : pas de serveur.
     @AppStorage("serverAddress") var serverAddress: String = ""
+    /// L'adresse Tailscale du réveil, sur le NAS (`ServerPower`). Vide : pas de réveil,
+    /// le serveur ne s'allume que si le PC l'est déjà.
+    @AppStorage("nasAddress") var nasAddress: String = ""
     /// Le texte des répliques de l'IA. Masqué, on travaille l'oreille : un appui le montre.
     @AppStorage("conversationShowsText") var conversationShowsText: Bool = true
 
