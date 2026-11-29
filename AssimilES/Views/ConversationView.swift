@@ -96,9 +96,7 @@ struct ConversationView: View {
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StudyStyle.paper)
-        .navigationTitle(finished ? "Récapitulatif" : setup?.title ?? "Conversation")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .sessionChrome(finished ? "Récapitulatif" : setup?.title ?? "Conversation")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 if finished, let onDone = setup?.onDone {

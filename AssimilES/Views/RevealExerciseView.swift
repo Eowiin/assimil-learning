@@ -227,8 +227,8 @@ struct RevealExerciseView: View {
             }
             .padding(.leading, 28)
         }
-        .padding(16)
-        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.vertical, 16)
+        .overlay(alignment: .top) { Hairline() }
     }
 
     @ViewBuilder

@@ -180,14 +180,94 @@ struct LessonCover: View {
 }
 
 extension View {
+    /// Une note en marge : un trait ocre à gauche, comme les traductions de la maquette.
+    func marginNote() -> some View {
+        self.padding(.leading, 12)
+            .overlay(alignment: .leading) {
+                Rectangle().fill(StudyStyle.ochre).frame(width: 2)
+            }
+    }
+
+    /// Une section posée sur le canevas, sous un filet : la maquette n'a pas de cartes.
     func studySection() -> some View {
-        self.padding(20)
+        self.padding(.top, 16)
+            .padding(.bottom, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(alignment: .top) { Hairline() }
     }
 
     func studyListBackground() -> some View {
         self.scrollContentBackground(.hidden)
             .background(StudyStyle.paper)
+    }
+}
+
+/// L'en-tête des séances de la maquette : « ✕ Quitter » à gauche, le titre en Fraunces
+/// au centre, le compteur d'étapes en chasse fixe à droite, puis une barre de 3 pt. La
+/// barre d'onglets disparaît. La navigation reste celle d'iOS : un écran ouvert depuis
+/// une séance garde son retour, et « Quitter » fait ce que faisait le retour.
+struct SessionChrome: ViewModifier {
+    let title: String
+    /// L'étape en cours et leur nombre ; sans elles, un simple filet sous l'en-tête.
+    let step: (current: Int, total: Int)?
+    /// Le compteur à droite. Un écran qui a déjà ses propres boutons dans la barre (le
+    /// lecteur) n'a que la barre de progression : sinon le titre ne tient plus.
+    var showsCounter = true
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarBackButtonHidden(true)
+            .toolbar(.hidden, for: .tabBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { dismiss() } label: {
+                        Text("✕ Quitter")
+                            .font(.sans(.footnote, .semibold))
+                            .foregroundStyle(StudyStyle.secondary)
+                            .fixedSize()
+                    }
+                    .accessibilityLabel("Quitter")
+                    .accessibilityIdentifier("session-quit")
+                }
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .principal) {
+                    Text(title)
+                        .font(.custom("Fraunces-SemiBold", size: 16, relativeTo: .headline))
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                if let step, showsCounter {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Text("\(step.current) / \(step.total)")
+                            .font(.mono(.caption, .semibold))
+                            .foregroundStyle(StudyStyle.accent)
+                            .fixedSize()
+                            .accessibilityLabel("Étape \(step.current) sur \(step.total)")
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    if let step {
+                        ThinBar(value: Double(step.current) / Double(max(1, step.total)), color: StudyStyle.accent,
+                                height: 3)
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 12)
+                    }
+                    Hairline()
+                }
+                .background(StudyStyle.canvas)
+            }
+    }
+}
+
+extension View {
+    func sessionChrome(_ title: String, step: (current: Int, total: Int)? = nil,
+                       showsCounter: Bool = true) -> some View {
+        modifier(SessionChrome(title: title, step: step, showsCounter: showsCounter))
     }
 }

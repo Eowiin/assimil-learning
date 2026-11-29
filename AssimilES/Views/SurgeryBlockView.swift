@@ -74,8 +74,12 @@ struct SurgeryBlockContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(Self.parts(cycle: session.cycle)) { part in row(part) }
+        let parts = Array(Self.parts(cycle: session.cycle))
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(parts) { part in
+                if part != parts.first { Hairline() }
+                row(part)
+            }
         }
         .navigationDestination(item: $openedPart) { part in destination(part) }
         .onChange(of: openedPart) { old, new in
@@ -111,26 +115,10 @@ struct SurgeryBlockContent: View {
             onOpen()
             openedPart = part
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: done ? "checkmark.circle.fill" : part.symbol)
-                    .font(.serif(.title2))
-                    .foregroundStyle(StudyStyle.accent)
-                    .frame(width: 44, height: 44)
-                    .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 14))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(part.title).font(.sans(.headline))
-                    Text(state.detail).font(.sans(.caption)).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                if state.openable {
-                    Image(systemName: "chevron.right")
-                        .font(.sans(.footnote, .semibold))
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .contentShape(Rectangle())
+            ProgramRow(dot: done ? StudyStyle.sage : state.openable ? StudyStyle.accent : StudyStyle.hairline,
+                       title: part.title, detail: state.detail, meta: nil, chevron: state.openable, detailLines: 2)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ProgramRowStyle())
         .disabled(!state.openable)
         .accessibilityIdentifier("surgery-\(part.rawValue)")
     }
@@ -237,8 +225,8 @@ struct MicroLessonView: View {
                             .buttonStyle(.plain)
                             VoiceButton(text: example.es, player: voicePlayer)
                         }
-                        .padding(14)
-                        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .padding(.vertical, 14)
+                        .overlay(alignment: .top) { Hairline() }
                     }
                 }
                 Button("Compris") { dismiss() }
@@ -251,7 +239,6 @@ struct MicroLessonView: View {
         }
         .background(StudyStyle.paper)
         .onDisappear { voicePlayer.stop() }
-        .navigationTitle("Micro-leçon")
-        .navigationBarTitleDisplayMode(.inline)
+        .sessionChrome("Micro-leçon")
     }
 }

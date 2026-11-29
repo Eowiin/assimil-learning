@@ -458,6 +458,7 @@ struct ProgramRow: View {
     let detail: String
     let meta: String?
     let chevron: Bool
+    var detailLines = 1
 
     var body: some View {
         HStack(spacing: 14) {
@@ -470,7 +471,8 @@ struct ProgramRow: View {
                 Text(detail)
                     .font(.sans(.footnote))
                     .foregroundStyle(StudyStyle.secondary)
-                    .lineLimit(1)
+                    .lineLimit(detailLines)
+                    .multilineTextAlignment(.leading)
             }
             Spacer(minLength: 8)
             HStack(spacing: 6) {

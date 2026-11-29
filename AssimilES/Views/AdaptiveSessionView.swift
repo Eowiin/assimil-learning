@@ -80,8 +80,8 @@ struct StudyBlockView: View {
             .frame(maxWidth: .infinity)
         }
         .background(StudyStyle.paper)
-        .navigationTitle(block.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .sessionChrome(block.title,
+                       step: ((StudyBlock.allCases.firstIndex(of: block) ?? 0) + 1, StudyBlock.allCases.count))
         .onAppear {
             childOpen = false
             clock.resume()

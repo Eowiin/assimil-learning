@@ -39,8 +39,7 @@ struct DailySessionView: View {
                     // doit disparaître pour que celui de la répétition démarre.
                     .id(session.progress.current)
                     .frame(maxHeight: .infinity)
-                    .navigationTitle(title(plan))
-                    .navigationSubtitle(stageSubtitle(plan))
+                    .sessionChrome(title(plan), step: stageStep(plan), showsCounter: false)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) { stageMenu(plan) }
                     }
@@ -48,9 +47,7 @@ struct DailySessionView: View {
                 ContentUnavailableView("Séance introuvable", systemImage: "questionmark.circle")
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
         .background(StudyStyle.paper)
-        .toolbar(.hidden, for: .tabBar)
         .onDisappear {
             AudioLog.info("\(#fileID) disparaît")
             player.pause()
@@ -67,11 +64,10 @@ struct DailySessionView: View {
         plan.stages.filter { $0 != .finish || session.progress.current == .finish }
     }
 
-    /// L'étape en cours, sous le titre. Son nom seul : avec la position (« Étape 3 sur
-    /// 5 · … »), il se tronquait à côté des trois boutons de la barre, et le menu
-    /// Étapes dit déjà où l'on en est.
-    private func stageSubtitle(_ plan: DailyPlan) -> String {
-        session.progress.current.title
+    /// L'étape en cours parmi celles de la séance, la validation finale comprise.
+    private func stageStep(_ plan: DailyPlan) -> (current: Int, total: Int)? {
+        guard let index = plan.stages.firstIndex(of: session.progress.current) else { return nil }
+        return (index + 1, plan.stages.count)
     }
 
     /// Revenir à une étape déjà ouverte. Les suivantes restent fermées tant que
@@ -443,8 +439,7 @@ struct BookNotice: View {
             .font(.sans(.subheadline))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 14))
+            .marginNote()
             .accessibilityIdentifier("book-notice")
     }
 }
@@ -565,8 +560,7 @@ struct ComprehensionView: View {
                 if let note = line?.note, !note.isEmpty {
                     Text(note)
                         .font(.sans(.caption))
-                        .padding(10)
-                        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 10))
+                        .marginNote()
                 }
             }
             Spacer(minLength: 0)

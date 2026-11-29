@@ -58,9 +58,7 @@ struct PlacementView: View {
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StudyStyle.paper)
-        .navigationTitle("Test de niveau")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .sessionChrome("Test de niveau")
         .onAppear(perform: resume)
     }
 
