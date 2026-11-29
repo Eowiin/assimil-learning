@@ -34,6 +34,9 @@ enum StudyStyle {
     static let heroStart = dynamic(0xC85A3A, 0x8F3B24)
     static let heroEnd = dynamic(0xB0482B, 0x6E2B19)
     static let heroInk = dynamic(0xFFF9F4, 0xF8F1E9)
+    /// Le bouton du bandeau : une pilule claire, libellé terracotta sombre.
+    static let heroPill = dynamic(0xFAF6F0, 0xF4EDE4)
+    static let heroPillInk = dynamic(0x9E3D22, 0x5A2213)
 
     /// L'ancien nom du fond, gardé le temps que les écrans passent à `canvas`.
     static let paper = canvas

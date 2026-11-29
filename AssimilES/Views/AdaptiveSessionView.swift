@@ -1,146 +1,27 @@
 import SwiftUI
 import SwiftData
 
-/// Un cycle de la séance adaptative (`docs/moteur-adaptatif.md`, étapes 4 et 5) :
-/// l'objectif, le thème, et les quatre blocs dans l'ordre. On ouvre le prochain bloc ; un bloc fait ou
-/// passé ne revient pas. Le temps passé s'affiche, sans chronomètre qui coupe.
-struct AdaptiveSessionView: View {
-    let session: StudySession
-    let pack: CurriculumPack
-
-    @State private var openedBlock: StudyBlock?
-    @Environment(\.modelContext) private var context
-    @Environment(ServerStatus.self) private var server
-    @Environment(AbsorptionPreparer.self) private var absorption
-    @Environment(VoicePreparer.self) private var voices
-
-    private var objective: CurriculumPack.Objective? { session.objectiveID.flatMap(pack.objective) }
-    private var theme: CurriculumPack.Theme? { pack.themes.first { $0.id == session.theme } }
-    private var blocks: StudyBlockProgress { session.blocks }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                header
-                VStack(spacing: 12) {
-                    ForEach(StudyBlock.allCases) { block in row(block) }
-                }
-                if blocks.isDone {
-                    Label("Cycle fait. Un autre t'attend sur l'accueil si tu as le temps.",
-                          systemImage: "checkmark.seal.fill")
-                        .font(.sans(.headline))
-                        .foregroundStyle(StudyStyle.accent)
-                        .accessibilityIdentifier("adaptive-done")
-                }
-            }
-            .padding(20)
-            .frame(maxWidth: 600)
-            .frame(maxWidth: .infinity)
+/// Ce qui se prépare en tâche de fond quand on ouvre un bloc de la séance adaptative
+/// (`docs/moteur-adaptatif.md`, étapes 4 et 5). L'accueil montre les quatre blocs
+/// (« Au programme ») et ouvre directement le prochain.
+@MainActor
+enum AdaptivePreparation {
+    /// Le texte du bloc 2 et sa voix prennent une minute : ils se préparent dès le
+    /// bloc 1. Un appel à l'IA même si le bloc 2 est passé ensuite. La voix des phrases
+    /// du bloc 1 (micro-leçon, cartes du lexique) se garde pour toujours : seules celles
+    /// qui manquent partent.
+    static func start(_ session: StudySession, pack: CurriculumPack, server: ServerStatus,
+                      absorption: AbsorptionPreparer, voices: VoicePreparer, in context: ModelContext) {
+        if let service = server.absorption {
+            let lexicon = LexiconWords(states: (try? context.fetch(FetchDescriptor<LexemeState>())) ?? [],
+                                       language: pack.language)
+            let microlesson = session.objectiveID.flatMap { pack.microlessons[$0] }
+            voices.prepare(VoiceCache.blockOneTexts(microlesson: microlesson, lexicon: lexicon), service: service)
         }
-        .background(StudyStyle.paper)
-        .navigationTitle(session.cycle > 1 ? "Cycle \(session.cycle)" : "Séance du jour")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
-        .navigationDestination(item: $openedBlock) { block in
-            StudyBlockView(block: block, session: session, pack: pack)
+        if !session.blocks.isSettled(.absorption), absorption.phase(for: session) == .idle,
+           let service = server.absorption {
+            absorption.prepare(session, pack: pack, service: service, in: context)
         }
-        // Le texte du bloc 2 et sa voix prennent une minute : ils se préparent pendant
-        // le bloc 1. Un appel à l'IA même si le bloc 2 est passé ensuite.
-        // La voix des phrases du bloc 1 (micro-leçon, cartes du lexique) se garde pour
-        // toujours : seules celles qui manquent partent.
-        .onAppear { prepareAbsorption(); prepareVoices() }
-        .onChange(of: server.isOnline) { prepareAbsorption(); prepareVoices() }
-    }
-
-    private func prepareVoices() {
-        guard let service = server.absorption else { return }
-        let lexicon = LexiconWords(states: (try? context.fetch(FetchDescriptor<LexemeState>())) ?? [],
-                                   language: pack.language)
-        let microlesson = session.objectiveID.flatMap { pack.microlessons[$0] }
-        voices.prepare(VoiceCache.blockOneTexts(microlesson: microlesson, lexicon: lexicon), service: service)
-    }
-
-    private func prepareAbsorption() {
-        guard !blocks.isSettled(.absorption), absorption.phase(for: session) == .idle,
-              let service = server.absorption else { return }
-        absorption.prepare(session, pack: pack, service: service, in: context)
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let objective {
-                Text((session.cycle > 1 ? "Objectif repris · " : "Objectif · ") + objective.level)
-                    .font(.sans(.subheadline, .semibold))
-                    .foregroundStyle(.secondary)
-                Text(objective.title)
-                    .font(.serif(.title2))
-                    .accessibilityIdentifier("adaptive-objective")
-            } else {
-                Text("Tous les objectifs sont acquis")
-                    .font(.serif(.title2))
-            }
-            if let theme {
-                Label(theme.fr, systemImage: "text.book.closed")
-                    .font(.sans(.subheadline))
-                    .foregroundStyle(.secondary)
-            }
-            if !session.newLemmas.isEmpty {
-                Label(session.cycle > 1 ? "Les \(session.newLemmas.count) mots du jour, repris"
-                                        : "\(session.newLemmas.count) mots nouveaux",
-                      systemImage: "sparkles")
-                    .font(.sans(.subheadline))
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private func row(_ block: StudyBlock) -> some View {
-        let isNext = blocks.next == block
-        return Button {
-            openedBlock = block
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: Self.symbol(block, blocks: blocks))
-                    .font(.serif(.title2))
-                    .foregroundStyle(isNext || blocks.completed[block] != nil ? StudyStyle.accent : .secondary)
-                    .frame(width: 32)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(block.title).font(.sans(.headline))
-                    Text(Self.detail(block, blocks: blocks))
-                        .font(.sans(.caption))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                if isNext {
-                    Image(systemName: "chevron.right")
-                        .font(.sans(.footnote, .semibold))
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .padding(14)
-            .background(isNext ? StudyStyle.surface : .clear, in: RoundedRectangle(cornerRadius: 16))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        // L'ordre est fixe : seul le prochain bloc s'ouvre. Un bloc réglé ne se rouvre
-        // pas, mais il n'est pas grisé : il dit ce qui a été fait.
-        .allowsHitTesting(isNext)
-        .disabled(!isNext && !blocks.isSettled(block))
-        .accessibilityIdentifier("block-\(block.rawValue)")
-    }
-
-    static func symbol(_ block: StudyBlock, blocks: StudyBlockProgress) -> String {
-        if blocks.completed[block] != nil { return "checkmark.circle.fill" }
-        if blocks.skipped[block] != nil { return "arrow.uturn.forward.circle" }
-        return "\(StudyBlock.allCases.firstIndex(of: block).map { $0 + 1 } ?? 0).circle"
-    }
-
-    /// « Fait · 14 min », « Passé », ou ce que le bloc contient.
-    static func detail(_ block: StudyBlock, blocks: StudyBlockProgress) -> String {
-        let minutes = Int((blocks.seconds[block] ?? 0) / 60)
-        if blocks.completed[block] != nil { return "Fait · \(minutes) min" }
-        if blocks.skipped[block] != nil { return minutes > 0 ? "Passé · \(minutes) min" : "Passé" }
-        return block.summary + (minutes > 0 ? " · \(minutes) min déjà" : "")
     }
 }
 

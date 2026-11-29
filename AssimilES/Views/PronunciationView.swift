@@ -423,7 +423,7 @@ struct PronunciationView: View {
     }
 }
 
-private extension String {
+extension String {
     /// « le r roulé » → « Le r roulé ».
     var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
