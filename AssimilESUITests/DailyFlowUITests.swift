@@ -491,6 +491,19 @@ final class DailyFlowUITests: XCTestCase {
         tap(app.buttons["open-settings"])
         XCTAssertTrue(app.buttons["settings-placement"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["settings-placement"].label.contains("Niveau A0"))
+        tap(app.buttons["settings-done"])
+
+        // Les trois autres onglets, avec un placement validé et un cycle fait.
+        app.tabBars.buttons["Parcours"].tap()
+        XCTAssertTrue(app.buttons["parcours-open-today"].waitForExistence(timeout: 5))
+        snapshot(app, "onglet-parcours")
+        app.tabBars.buttons["Révision"].tap()
+        snapshot(app, "onglet-revision")
+        app.tabBars.buttons["Progrès"].tap()
+        snapshot(app, "onglet-progres")
+        app.tabBars.buttons["Parcours"].tap()
+        tap(app.buttons["parcours-open-today"])
+        XCTAssertTrue(app.buttons["new-cycle"].waitForExistence(timeout: 5))
     }
 
     func testWeeklyReviewWithoutExercises() throws {

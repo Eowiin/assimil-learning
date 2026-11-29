@@ -29,7 +29,7 @@ struct RootView: View {
             TodayView()
                 .tabItem { Label("Aujourd'hui", systemImage: "calendar") }
                 .tag(0)
-            ParcoursView()
+            ParcoursView(openToday: { selectedTab = 0 })
                 .tabItem { Label("Parcours", systemImage: "list.bullet.indent") }
                 .tag(1)
             RevisionView()
