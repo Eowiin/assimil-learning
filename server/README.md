@@ -168,11 +168,12 @@ iPhone ──Tailscale──▶ PC : /lanceur ──▶ lanceur.py (WSL2) ──
 - Le Wake-on-LAN activé dans le BIOS et dans les propriétés de la carte réseau
   (Gestionnaire de périphériques, onglet Gestion de l'alimentation et Avancé). Note
   l'adresse MAC de la carte : `ipconfig /all`, ligne « Adresse physique ».
-- Un mot de passe sur le compte Windows : le réveil à distance allume un PC qu'on
-  n'a pas devant soi. Windows Hello (code PIN, visage) garde l'ouverture rapide.
-- Tailscale en **Run unattended** (icône de Tailscale, Preferences) : sans ça, il ne se
-  connecte qu'une fois la session ouverte, et le PC réveillé resterait injoignable
-  devant l'écran de verrouillage.
+- Conseillé : un mot de passe sur le compte Windows, puisque le réveil à distance
+  allume un PC qu'on n'a pas devant soi. Windows Hello (code PIN, visage) garde
+  l'ouverture rapide. Sans mot de passe, ça marche aussi (étape 3).
+- Avec un mot de passe : Tailscale en **Run unattended** (icône de Tailscale,
+  Preferences). Sans ça, il ne se connecte qu'une fois la session ouverte, et le PC
+  réveillé resterait injoignable devant l'écran de verrouillage.
 
 ### 2. Les secrets du serveur, dans WSL2
 
@@ -194,11 +195,15 @@ serveur va dans `~/.cache/assimil/serveur.log`.
 powershell -ExecutionPolicy Bypass -File \\wsl$\Ubuntu\home\<toi>\assimil-learning\server\lanceur\installer-tache.ps1
 ```
 
-Le script crée la tâche planifiée « Assimil - lanceur du serveur » (au démarrage,
-session ouverte ou non : Windows demande ton mot de passe pour ça), ajoute
+Le script crée la tâche planifiée « Assimil - lanceur du serveur », ajoute
 `tailscale serve --bg --set-path /lanceur 8001`, puis lance la tâche. Options :
-`-Distro` (sinon la distribution par défaut) et `-Dossier` (sinon
-`~/assimil-learning/server`).
+
+- `-SansMotDePasse` : pour un compte sans mot de passe. Windows refuse alors les tâches
+  « session ouverte ou non », mais ouvre la session tout seul au démarrage : la tâche se
+  lance à l'ouverture de session, sans fenêtre. Sans cette option, elle se lance au
+  démarrage, session ouverte ou non, et Windows demande ton mot de passe.
+- `-Distro` (sinon la distribution par défaut) et `-Dossier` (sinon
+  `~/assimil-learning/server`).
 
 Vérifier : `curl.exe http://localhost:8001/etat` sous Windows, puis
 `https://nom-du-pc….ts.net/lanceur/etat` sur l'iPhone.
