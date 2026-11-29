@@ -1,4 +1,4 @@
-# Assimil Espagnol — app iOS personnelle
+# lalang — app iOS personnelle d'espagnol
 
 Le livre et l'audio Assimil réunis dans une app iPhone, pour faire sa séance
 quotidienne sans être assis au bureau.
