@@ -39,11 +39,6 @@ struct TodayView: View {
                            now: clock.today, manifest: manifest)
     }
 
-    private var vocabLessons: Set<Int> {
-        VocabStudy.availableLessons(sessions: sessions, anchorUnit: anchors.first?.unit,
-                                    manifest: manifest, now: clock.today)
-    }
-
     /// Le dernier cycle du jour de la séance adaptative.
     private var todaySession: StudySession? {
         guard let pack else { return nil }
@@ -70,13 +65,10 @@ struct TodayView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         hero(topInset: geometry.safeAreaInsets.top)
-                        VStack(alignment: .leading, spacing: 32) {
-                            program
-                            extras
-                        }
-                        .padding(.horizontal, 24)
-                        .padding(.top, 8)
-                        .padding(.bottom, 32)
+                        program
+                            .padding(.horizontal, 24)
+                            .padding(.top, 20)
+                            .padding(.bottom, 28)
                         .frame(maxWidth: 600)
                         .frame(maxWidth: .infinity)
                     }
@@ -92,9 +84,33 @@ struct TodayView: View {
             .toolbarBackground(Color.clear, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
+            // La ligne du haut du bandeau vit dans la barre : la date, la série, puis les
+            // réglages (seul bouton en verre, comme le veut iOS).
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Text(clock.today.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst)
+                        .font(.sans(.footnote))
+                        .foregroundStyle(StudyStyle.heroInk.opacity(0.8))
+                        .fixedSize()
+                }
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Text("Série \(streak) j")
+                        .font(.mono(.caption2, .medium))
+                        .foregroundStyle(StudyStyle.heroInk)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 3)
+                        .background(Color.white.opacity(0.14), in: Capsule())
+                        .fixedSize()
+                        .accessibilityLabel("Série")
+                        .accessibilityValue("\(streak) \(streak > 1 ? "jours" : "jour") de suite")
+                        .accessibilityIdentifier("streak")
+                }
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Réglages", systemImage: "gearshape") { showSettings = true }
+                        .tint(StudyStyle.heroInk)
                         .accessibilityIdentifier("open-settings")
                 }
             }
@@ -125,38 +141,23 @@ struct TodayView: View {
     // MARK: - Bandeau
 
     private func hero(topInset: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .center, spacing: 10) {
-                Text(clock.today.formatted(.dateTime.weekday(.wide).day().month(.wide)).capitalizedFirst)
-                    .font(.sans(.footnote))
-                    .foregroundStyle(StudyStyle.heroInk.opacity(0.8))
-                Spacer(minLength: 0)
-                Text("Série \(streak) j")
-                    .font(.mono(.caption, .medium))
-                    .foregroundStyle(StudyStyle.heroInk)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .overlay(Capsule().strokeBorder(StudyStyle.heroInk.opacity(0.35), lineWidth: 1))
-                    .accessibilityLabel("Série")
-                    .accessibilityValue("\(streak) \(streak > 1 ? "jours" : "jour") de suite")
-                    .accessibilityIdentifier("streak")
+        VStack(alignment: .leading, spacing: 0) { heroBody }
+            .padding(.horizontal, 24)
+            .padding(.top, topInset + 4)
+            .padding(.bottom, 34)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack {
+                    // 155° comme la maquette : du haut, un peu à gauche, vers le bas.
+                    LinearGradient(colors: [StudyStyle.heroStart, StudyStyle.heroEnd],
+                                   startPoint: UnitPoint(x: 0.29, y: 0), endPoint: UnitPoint(x: 0.71, y: 1))
+                    HeroWaves()
+                        .stroke(StudyStyle.heroInk.opacity(0.16), lineWidth: 1.2)
+                    HeroRings()
+                        .stroke(StudyStyle.heroInk.opacity(0.16), style: StrokeStyle(lineWidth: 0.9, dash: [3, 5]))
+                }
+                .clipShape(HeroShape())
             }
-            heroBody
-                .padding(.top, 16)
-        }
-        .padding(.horizontal, 24)
-        .padding(.top, topInset)
-        .padding(.bottom, 52)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack {
-                LinearGradient(colors: [StudyStyle.heroStart, StudyStyle.heroEnd],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                HeroWaves()
-                    .stroke(StudyStyle.heroInk.opacity(0.16), lineWidth: 1)
-            }
-            .clipShape(HeroShape())
-        }
     }
 
     @ViewBuilder
@@ -201,7 +202,7 @@ struct TodayView: View {
                 .accessibilityAddTraits(.isHeader)
             if let subtitle {
                 Text(subtitle)
-                    .font(.sans(.subheadline))
+                    .font(.sans(.footnote))
                     .foregroundStyle(StudyStyle.heroInk.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -216,10 +217,10 @@ struct TodayView: View {
                 Text(title)
                 Image(systemName: "arrow.right")
             }
-            .font(.sans(.subheadline, .semibold))
+            .font(.sans(.footnote, .semibold))
             .foregroundStyle(StudyStyle.heroPillInk)
             .padding(.horizontal, 20)
-            .frame(minHeight: 46)
+            .frame(minHeight: 44)
             .background(StudyStyle.heroPill, in: Capsule())
             .contentShape(Capsule())
         }
@@ -251,26 +252,39 @@ struct TodayView: View {
 
     // MARK: - Au programme
 
+    /// La liste de la maquette : les quatre blocs, puis la leçon Assimil du jour, et le
+    /// rythme du jour sous un filet. Avant le placement, la leçon seule.
     @ViewBuilder
     private var program: some View {
-        if let session = todaySession, let pack, placementDone {
-            let blocks = session.blocks
+        let session = placementDone ? todaySession : nil
+        if session != nil || hasAssimilRow {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     SectionCaption("Au programme"
-                                   + (session.objectiveID.flatMap(pack.objective).map { " · \($0.level)" } ?? ""))
+                                   + (session?.objectiveID.flatMap { pack?.objective($0) }.map { " · \($0.level)" } ?? ""))
                     Spacer()
-                    Text("\(StudyBlock.allCases.count) blocs")
-                        .font(.mono(.caption))
+                    let count = (session == nil ? 0 : StudyBlock.allCases.count) + (hasAssimilRow ? 1 : 0)
+                    Text("\(count) étape\(count > 1 ? "s" : "")")
+                        .font(.mono(.caption2))
                         .foregroundStyle(StudyStyle.secondary)
                 }
                 .padding(.bottom, 4)
-                ForEach(StudyBlock.allCases) { block in
-                    blockRow(block, blocks: blocks, session: session)
-                    if block != StudyBlock.allCases.last { Hairline() }
+                if let session {
+                    ForEach(StudyBlock.allCases) { block in
+                        if block != StudyBlock.allCases.first { Hairline() }
+                        blockRow(block, blocks: session.blocks, session: session)
+                    }
                 }
-                rhythm(blocks)
-                    .padding(.top, 20)
+                if hasAssimilRow {
+                    if session != nil { Hairline() }
+                    assimilRow
+                }
+                if let session {
+                    Hairline()
+                        .padding(.top, 4)
+                    rhythm(session.blocks)
+                        .padding(.top, 16)
+                }
             }
         }
     }
@@ -281,48 +295,25 @@ struct TodayView: View {
         return Button {
             open(block, in: session)
         } label: {
-            HStack(spacing: 14) {
-                Circle()
-                    .fill(Self.dotColor(block, blocks: blocks))
-                    .frame(width: 8, height: 8)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(block.title)
-                        .font(.sans(.callout, .semibold))
-                        .foregroundStyle(StudyStyle.ink)
-                    Text(Self.blockDetail(block, blocks: blocks))
-                        .font(.sans(.footnote))
-                        .foregroundStyle(StudyStyle.secondary)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 8)
-                // Un bloc réglé dit déjà son temps dans le détail.
-                if !blocks.isSettled(block) {
-                    Text("\(max(minutes, DailyPlanner.minutesPerBlock)) min")
-                        .font(.mono(.caption))
-                        .foregroundStyle(StudyStyle.secondary)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.sans(.caption, .semibold))
-                    .foregroundStyle(StudyStyle.secondary)
-                    .opacity(isNext ? 1 : 0)
-            }
-            .frame(minHeight: 60)
-            .contentShape(Rectangle())
+            ProgramRow(dot: Self.dotColor(block, blocks: blocks), title: block.title,
+                       detail: Self.blockDetail(block, blocks: blocks),
+                       meta: blocks.isSettled(block) ? nil : "\(max(minutes, DailyPlanner.minutesPerBlock)) min",
+                       chevron: isNext)
         }
-        .buttonStyle(.plain)
-        // L'ordre est fixe : seul le prochain bloc s'ouvre. Un bloc réglé ne se rouvre
-        // pas, mais il n'est pas grisé : il dit ce qui a été fait.
+        .buttonStyle(ProgramRowStyle())
+        // L'ordre est fixe : seul le prochain bloc s'ouvre. Les autres ne sont pas grisés :
+        // un bloc réglé dit ce qui a été fait, un bloc à venir ce qui attend.
         .allowsHitTesting(isNext)
         .disabled(!isNext && !blocks.isSettled(block))
         .accessibilityIdentifier("block-\(block.rawValue)")
     }
 
-    /// Fait en sauge, le prochain en terracotta, passé ou à venir en filet.
+    /// Fait en sauge, le prochain en terracotta, passé en gris chaud, à venir en ocre.
     static func dotColor(_ block: StudyBlock, blocks: StudyBlockProgress) -> Color {
         if blocks.completed[block] != nil { return StudyStyle.sage }
         if blocks.next == block { return StudyStyle.accent }
         if blocks.skipped[block] != nil { return StudyStyle.secondary }
-        return StudyStyle.hairline
+        return StudyStyle.ochre
     }
 
     /// « Fait · 14 min », « Passé », ou ce que le bloc contient.
@@ -338,13 +329,13 @@ struct TodayView: View {
         let target = DailyPlanner.minutesPerBlock * StudyBlock.allCases.count
         let spent = Int(blocks.totalSeconds / 60)
         return VStack(alignment: .leading, spacing: 8) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text("Rythme du jour")
-                    .font(.sans(.footnote))
+                    .font(.sans(.caption))
                     .foregroundStyle(StudyStyle.secondary)
                 Spacer()
                 Text("\(spent) / \(target) min")
-                    .font(.mono(.footnote, .semibold))
+                    .font(.mono(.caption, .medium))
                     .foregroundStyle(StudyStyle.ink)
             }
             GeometryReader { geometry in
@@ -375,38 +366,14 @@ struct TodayView: View {
         return parts.joined(separator: " · ")
     }
 
-    // MARK: - En plus
+    // MARK: - La leçon Assimil
 
-    private var extras: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionCaption("En plus")
-                .padding(.bottom, 4)
-            assimilRow
-            if let service = server.conversation {
-                Hairline()
-                NavigationLink {
-                    ConversationView(service: service)
-                } label: {
-                    LineRow(symbol: "bubble.left.and.text.bubble.right", title: "Conversation",
-                            detail: "Parler en espagnol avec l'IA")
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("start-conversation")
-            }
-            if let service = server.pronunciation {
-                Hairline()
-                NavigationLink {
-                    PronunciationEntry(service: service, lessons: PronunciationDrill.lessons(available: vocabLessons))
-                } label: {
-                    LineRow(symbol: "mouth", title: "Prononciation", detail: "Cinq phrases, tes sons corrigés")
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("start-pronunciation")
-            }
-        }
+    /// Le parcours Assimil fini, la ligne disparaît : le contenu est appelé à partir.
+    private var hasAssimilRow: Bool {
+        if case .courseComplete = status { return false }
+        return true
     }
 
-    /// La leçon Assimil du jour, en une ligne, tant que le parcours n'est pas fini.
     @ViewBuilder
     private var assimilRow: some View {
         switch status {
@@ -417,15 +384,16 @@ struct TodayView: View {
                           progress: session.progress)
         case .doneToday(let session, let plan, let tomorrow):
             HStack(spacing: 14) {
-                LineIcon(symbol: "checkmark")
-                VStack(alignment: .leading, spacing: 3) {
+                Circle().fill(StudyStyle.sage).frame(width: 10, height: 10)
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Leçon du jour validée")
-                        .font(.sans(.callout, .semibold))
+                        .font(.sans(.subheadline, .semibold))
                         .accessibilityIdentifier("today-done")
                     Text(tomorrow.map { TomorrowText.describe($0, after: plan) }
                          ?? "C’était la dernière séance du parcours.")
                         .font(.sans(.footnote))
                         .foregroundStyle(StudyStyle.secondary)
+                        .lineLimit(1)
                         .accessibilityIdentifier("tomorrow")
                 }
                 Spacer(minLength: 8)
@@ -436,17 +404,17 @@ struct TodayView: View {
                         set: { store.setRepeatTomorrow(session, $0) }))
                 } label: {
                     Image(systemName: "ellipsis")
-                        .font(.sans(.callout, .semibold))
+                        .font(.sans(.footnote, .semibold))
                         .foregroundStyle(StudyStyle.secondary)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
+                .padding(.trailing, -12)
                 .accessibilityLabel("Options de la leçon")
             }
-            .frame(minHeight: 60)
+            .padding(.vertical, 6)
         case .courseComplete:
-            LineRow(symbol: "checkmark.seal", title: "Parcours Assimil terminé",
-                    detail: "Les \(manifest.lessonCount) leçons et leur deuxième vague sont faites.", chevron: false)
+            EmptyView()
         }
     }
 
@@ -456,9 +424,10 @@ struct TodayView: View {
         return Button {
             openedSession = store.startOrResume(now: clock.now(), legacyLesson: settings.currentLesson)
         } label: {
-            LineRow(symbol: "book", title: title, detail: assimilCaption(plan) + " · " + action)
+            ProgramRow(dot: StudyStyle.secondary, title: "Assimil · " + title,
+                       detail: assimilCaption(plan) + " · " + action, meta: nil, chevron: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ProgramRowStyle())
         .accessibilityValue(Self.stageLabel(plan, progress: progress))
         .accessibilityIdentifier("start-session")
     }
@@ -478,6 +447,53 @@ struct TodayView: View {
         }
         let count = manifest.lesson(number)?.dialogue.count ?? 0
         return "Leçon \(number) · \(count) phrases" + (plan.isWeeklyReview ? " · révision" : "")
+    }
+}
+
+/// Une ligne de « Au programme », aux mesures de la maquette : pastille de 10 pt, titre
+/// en 15 pt, détail sur une ligne, durée en chasse fixe, 16 pt au-dessus et au-dessous.
+struct ProgramRow: View {
+    let dot: Color
+    let title: String
+    let detail: String
+    let meta: String?
+    let chevron: Bool
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Circle().fill(dot).frame(width: 10, height: 10)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.sans(.subheadline, .semibold))
+                    .foregroundStyle(StudyStyle.ink)
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.sans(.footnote))
+                    .foregroundStyle(StudyStyle.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: 6) {
+                if let meta {
+                    Text(meta)
+                        .font(.mono(.caption))
+                        .foregroundStyle(StudyStyle.secondary)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.sans(.caption, .medium))
+                    .foregroundStyle(StudyStyle.secondary)
+                    .opacity(chevron ? 1 : 0)
+            }
+        }
+        .padding(.vertical, 16)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Les lignes ne pâlissent pas quand elles sont inactives : seul l'appui les éclaircit.
+struct ProgramRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.65 : 1)
     }
 }
 
@@ -540,38 +556,52 @@ struct Hairline: View {
     }
 }
 
-/// Le bas du bandeau, fermé par une courbe douce.
+/// Le bas du bandeau : une courbe douce qui remonte au milieu, comme la maquette.
 struct HeroShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
         path.move(to: CGPoint(x: rect.minX, y: rect.minY))
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - 30))
-        path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - 12),
-                          control: CGPoint(x: rect.midX, y: rect.maxY + 12))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY),
+                          control: CGPoint(x: rect.midX, y: rect.maxY - 18))
         path.closeSubpath()
         return path
     }
 }
 
-/// Les ondes acoustiques discrètes du bandeau : quelques sinusoïdes amorties.
+/// Les trois ondes acoustiques de la maquette, tracées dans sa boîte de 380 × 260 et
+/// étirées au bandeau.
 struct HeroWaves: Shape {
     func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let lines: [(y: Double, amplitude: Double, period: Double, phase: Double)] = [
-            (0.30, 10, 1.6, 0.0), (0.42, 16, 1.2, 1.1), (0.55, 12, 1.9, 2.3), (0.68, 8, 1.4, 0.6),
-        ]
-        for line in lines {
-            let baseline = rect.minY + rect.height * line.y
-            path.move(to: CGPoint(x: rect.minX, y: baseline))
-            for step in stride(from: 0.0, through: 1.0, by: 0.01) {
-                let x = rect.minX + rect.width * step
-                // Plus ample à droite, presque plat à gauche, sous le texte.
-                let envelope = pow(step, 1.5)
-                let y = baseline + sin(step * .pi * 2 * line.period + line.phase) * line.amplitude * envelope
-                path.addLine(to: CGPoint(x: x, y: y))
-            }
+        func p(_ x: Double, _ y: Double) -> CGPoint {
+            CGPoint(x: rect.minX + rect.width * x / 380, y: rect.minY + rect.height * y / 260)
         }
+        var path = Path()
+        let waves: [[Double]] = [
+            [-20, 185, 65, 128, 145, 232, 235, 158, 298, 106, 342, 148, 400, 116],
+            [-20, 155, 72, 98, 154, 202, 245, 128, 308, 76, 346, 118, 400, 88],
+            [-20, 214, 65, 156, 142, 254, 232, 184, 296, 134, 344, 176, 400, 144],
+        ]
+        for w in waves {
+            path.move(to: p(w[0], w[1]))
+            path.addCurve(to: p(w[6], w[7]), control1: p(w[2], w[3]), control2: p(w[4], w[5]))
+            path.addCurve(to: p(w[12], w[13]), control1: p(w[8], w[9]), control2: p(w[10], w[11]))
+        }
+        return path
+    }
+}
+
+/// Les deux cercles de la maquette, en haut à droite, en pointillés discrets.
+struct HeroRings: Shape {
+    func path(in rect: CGRect) -> Path {
+        let scale = rect.width / 380
+        let center = CGPoint(x: rect.minX + 326 * scale, y: rect.minY + 68 * scale)
+        var path = Path()
+        path.addEllipse(in: CGRect(x: center.x - 70 * scale, y: center.y - 70 * scale,
+                                   width: 140 * scale, height: 140 * scale))
+        path.addEllipse(in: CGRect(x: center.x - 42 * scale, y: center.y - 42 * scale,
+                                   width: 84 * scale, height: 84 * scale))
         return path
     }
 }

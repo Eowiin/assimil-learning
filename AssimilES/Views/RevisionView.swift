@@ -5,6 +5,7 @@ import SwiftData
 /// révision »), puis les familles de cartes en liste ouverte, avec leur rétention.
 struct RevisionView: View {
     @EnvironmentObject private var clock: DayClock
+    @Environment(ServerStatus.self) private var server
     @Environment(\.manifest) private var manifest
     /// Toutes les cartes, inactives comprises : un mot retiré ne doit pas revenir
     /// parmi les nouveaux.
@@ -42,6 +43,7 @@ struct RevisionView: View {
                         todayBlock(counts, vocabulary: vocabulary)
                         families(vocabulary)
                     }
+                    practice
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 12)
@@ -136,6 +138,40 @@ struct RevisionView: View {
                     detail: reinject == 0 ? "Aucun pour l'instant"
                         : "\(reinject) objectif\(reinject > 1 ? "s" : ""), repris dans la séance",
                     chevron: false)
+        }
+    }
+
+    /// L'entraînement libre, hors séance, quand le PC de la maison l'offre. Sinon rien :
+    /// pas de ligne grisée pour une fonction qu'on ne peut pas utiliser.
+    @ViewBuilder
+    private var practice: some View {
+        if server.pronunciation != nil || server.conversation != nil {
+            VStack(alignment: .leading, spacing: 0) {
+                SectionCaption("S'entraîner")
+                    .padding(.bottom, 4)
+                if let service = server.pronunciation {
+                    NavigationLink {
+                        PronunciationEntry(service: service, lessons: PronunciationDrill.lessons(available: vocabLessons))
+                            .toolbar(.hidden, for: .tabBar)
+                    } label: {
+                        LineRow(symbol: "waveform", title: "Prononciation", detail: "Cinq phrases, tes sons corrigés")
+                    }
+                    .buttonStyle(ProgramRowStyle())
+                    .accessibilityIdentifier("start-pronunciation")
+                }
+                if let service = server.conversation {
+                    if server.pronunciation != nil { Hairline() }
+                    NavigationLink {
+                        ConversationView(service: service)
+                            .toolbar(.hidden, for: .tabBar)
+                    } label: {
+                        LineRow(symbol: "bubble.left.and.text.bubble.right", title: "Conversation libre",
+                                detail: "Parler en espagnol avec l'IA")
+                    }
+                    .buttonStyle(ProgramRowStyle())
+                    .accessibilityIdentifier("start-conversation")
+                }
+            }
         }
     }
 

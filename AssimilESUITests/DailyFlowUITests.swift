@@ -232,10 +232,13 @@ final class DailyFlowUITests: XCTestCase {
     func testConversationOnlyWithServer() throws {
         var app = launch(store: newStore(), lesson: 1)
         XCTAssertTrue(app.buttons["start-session"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Révision"].tap()
         XCTAssertFalse(app.buttons["start-conversation"].exists)
         app.terminate()
 
+        // L'entraînement libre vit dans Révision, sous « S'entraîner ».
         app = launch(store: newStore(), lesson: 1, fakeServer: true)
+        app.tabBars.buttons["Révision"].tap()
         tap(app.buttons["start-conversation"])
         XCTAssertTrue(app.staticTexts["¡Hola! ¿Qué has hecho hoy?"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["conversation-mic"].isEnabled)
@@ -260,10 +263,12 @@ final class DailyFlowUITests: XCTestCase {
     func testPronunciationOnlyWithServer() throws {
         var app = launch(store: newStore(), lesson: 1)
         XCTAssertTrue(app.buttons["start-session"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Révision"].tap()
         XCTAssertFalse(app.buttons["start-pronunciation"].exists)
         app.terminate()
 
         app = launch(store: newStore(), lesson: 1, fakeServer: true)
+        app.tabBars.buttons["Révision"].tap()
         tap(app.buttons["start-pronunciation"])
         XCTAssertTrue(app.staticTexts["pronunciation-progress"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["pronunciation-progress"].label.hasPrefix("Phrase 1 sur"))
@@ -382,7 +387,7 @@ final class DailyFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["placement-completed"].waitForExistence(timeout: 5))
         snapshot(app, "placement-valide")
         tap(app.buttons["placement-close"])
-        XCTAssertTrue(app.buttons["start-conversation"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["block-surgery"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["start-placement"].exists)
 
         // Le placement validé, la séance adaptative du jour apparaît sur l'accueil : le
