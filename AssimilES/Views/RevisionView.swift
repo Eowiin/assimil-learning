@@ -28,22 +28,18 @@ struct RevisionView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Révision")
-                            .font(.serif(.title2))
-                            .accessibilityAddTraits(.isHeader)
-                        Text("Tes cartes de mots, à la date que leur mémoire demande.")
-                            .font(.sans(.subheadline))
-                            .foregroundStyle(StudyStyle.secondary)
-                    }
+                VStack(alignment: .leading, spacing: 0) {
+                    TabTitle("Révision")
+                        .padding(.bottom, 20)
                     if let vocabulary {
                         let counts = Self.counts(cards: cards, vocabulary: vocabulary, lessons: vocabLessons,
                                                  lexicon: LexiconWords(states: lexemes), today: clock.today)
                         todayBlock(counts, vocabulary: vocabulary)
                         families(vocabulary)
+                            .padding(.top, 28)
                     }
                     practice
+                        .padding(.top, 28)
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 12)
@@ -66,32 +62,42 @@ struct RevisionView: View {
         return (VocabStudy.due(cards, in: vocabulary, lexicon: lexicon, now: now).count, new)
     }
 
+    /// Une estimation honnête : une dizaine de secondes par carte revue, une trentaine par
+    /// carte nouvelle (recto, verso, phrase).
+    static func minutes(due: Int, new: Int) -> Int {
+        max(1, Int((Double(due) * 10 + Double(new) * 30) / 60 + 0.5))
+    }
+
     // MARK: Le bloc du jour
 
+    /// Le seul bloc teinté de l'app, comme dans la maquette.
     private func todayBlock(_ counts: (due: Int, new: Int), vocabulary: Vocabulary) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SectionCaption("Aujourd'hui")
-            if counts.due + counts.new == 0 {
+        let total = counts.due + counts.new
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("RÉPÉTITION ESPACÉE")
+                .font(.mono(.caption2))
+                .tracking(0.8)
+                .foregroundStyle(StudyStyle.secondary)
+            if total == 0 {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Vocabulaire à jour")
-                        .font(.serif(.title3))
+                        .font(.custom("Fraunces-SemiBold", size: 24, relativeTo: .title2))
                     Text("Les mots d'une leçon validée ou d'un texte lu arrivent ici le lendemain.")
-                        .font(.sans(.subheadline))
+                        .font(.sans(.footnote))
                         .foregroundStyle(StudyStyle.secondary)
                 }
+                .padding(.top, 8)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("vocab-up-to-date")
             } else {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("\(counts.due + counts.new)")
-                        .font(.serif(.largeTitle))
-                    Text(counts.due + counts.new > 1 ? "cartes" : "carte")
-                        .font(.sans(.headline))
-                        .foregroundStyle(StudyStyle.secondary)
-                }
+                Text("\(total) carte\(total > 1 ? "s" : "") à revoir · ~\(Self.minutes(due: counts.due, new: counts.new)) min")
+                    .font(.custom("Fraunces-SemiBold", size: 24, relativeTo: .title2))
+                    .monospacedDigit()
+                    .padding(.top, 8)
                 Text(TodayView.vocabDetail(due: counts.due, new: counts.new))
-                    .font(.sans(.subheadline))
+                    .font(.sans(.footnote))
                     .foregroundStyle(StudyStyle.secondary)
+                    .padding(.top, 6)
                 NavigationLink {
                     VocabReviewView(vocabulary: vocabulary, lessons: vocabLessons)
                         .toolbar(.hidden, for: .tabBar)
@@ -99,7 +105,7 @@ struct RevisionView: View {
                     Text("Lancer la révision")
                 }
                 .buttonStyle(StudyPrimaryButtonStyle())
-                .padding(.top, 4)
+                .padding(.top, 20)
                 .accessibilityLabel("Lancer la révision, " + TodayView.vocabDetail(due: counts.due, new: counts.new))
                 .accessibilityIdentifier("start-vocab")
             }
@@ -111,34 +117,57 @@ struct RevisionView: View {
 
     // MARK: Les familles
 
+    /// La liste ouverte de la maquette : par famille, le compte de cartes et la rétention
+    /// des 30 derniers jours en barre fine (sauge dès 85 %, ocre en dessous).
     private func families(_ vocabulary: Vocabulary) -> some View {
         let lexicon = LexiconWords(states: lexemes)
         let due = VocabStudy.due(cards, in: vocabulary, lexicon: lexicon, now: DayClock.systemNow())
         let retention = Self.retention(logs: logs, cards: cards, since: clock.today.addingTimeInterval(-30 * 86_400))
         let reinject = objectives.filter { $0.status == ObjectiveProgress.Status.toReinject }.count
         return VStack(alignment: .leading, spacing: 0) {
+            SectionCaption("Catégories actives")
+                .padding(.bottom, 4)
+            ForEach(Array(Family.allCases.enumerated()), id: \.element) { offset, family in
+                let total = cards.filter { $0.isActive && $0.scheduler == Card.Scheduler.fsrs && Family(card: $0) == family }.count
+                let dueCount = due.filter { Family(card: $0) == family }.count
+                if offset > 0 { Hairline() }
+                categoryRow(title: family.title,
+                            count: "\(total) carte\(total > 1 ? "s" : "")" + (dueCount > 0 ? " · \(dueCount) dues" : ""),
+                            retention: retention[family])
+            }
+            Hairline()
+            categoryRow(title: "Objectifs à reprendre",
+                        count: "\(reinject) objectif\(reinject > 1 ? "s" : "")", retention: nil,
+                        note: reinject == 0 ? "Aucun pour l'instant" : "Repris dans l'écrit de la séance")
+        }
+    }
+
+    private func categoryRow(title: String, count: String, retention: Double?, note: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                SectionCaption("Familles")
+                Text(title).font(.sans(.subheadline, .semibold))
                 Spacer()
-                Text("rétention 30 j")
+                Text(count)
                     .font(.mono(.caption))
                     .foregroundStyle(StudyStyle.secondary)
             }
-            .padding(.bottom, 4)
-            ForEach(Family.allCases, id: \.self) { family in
-                let total = cards.filter { $0.isActive && $0.scheduler == Card.Scheduler.fsrs && Family(card: $0) == family }.count
-                let dueCount = due.filter { Family(card: $0) == family }.count
-                LineRow(symbol: family.symbol, title: family.title,
-                        detail: Self.familyDetail(total: total, due: dueCount),
-                        trailing: retention[family].map { "\(Int(($0 * 100).rounded())) %" } ?? "—",
-                        chevron: false)
-                Hairline()
+            if let note {
+                Text(note)
+                    .font(.sans(.footnote))
+                    .foregroundStyle(StudyStyle.secondary)
+            } else {
+                HStack(spacing: 12) {
+                    ThinBar(value: retention ?? 0,
+                            color: (retention ?? 0) >= 0.85 ? StudyStyle.sage : StudyStyle.ochre)
+                    Text(retention.map { "\(Int(($0 * 100).rounded())) % rét." } ?? "— rét.")
+                        .font(.mono(.caption2))
+                        .foregroundStyle(StudyStyle.secondary)
+                        .frame(width: 64, alignment: .trailing)
+                }
             }
-            LineRow(symbol: "arrow.uturn.backward", title: "Objectifs à réinjecter",
-                    detail: reinject == 0 ? "Aucun pour l'instant"
-                        : "\(reinject) objectif\(reinject > 1 ? "s" : ""), repris dans la séance",
-                    chevron: false)
         }
+        .padding(.vertical, 16)
+        .accessibilityElement(children: .combine)
     }
 
     /// L'entraînement libre, hors séance, quand le PC de la maison l'offre. Sinon rien :
@@ -173,12 +202,6 @@ struct RevisionView: View {
                 }
             }
         }
-    }
-
-    static func familyDetail(total: Int, due: Int) -> String {
-        guard total > 0 else { return "Aucune carte pour l'instant" }
-        let cards = "\(total) carte\(total > 1 ? "s" : "")"
-        return due > 0 ? "\(cards) · \(due) à revoir" : cards
     }
 
     /// La part des révisions notées réussies (« Difficile » ou mieux) depuis `since`, par famille.

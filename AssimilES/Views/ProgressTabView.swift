@@ -1,34 +1,46 @@
 import SwiftUI
 import SwiftData
 
-/// L'onglet Progrès, en attendant l'étape 6 de la refonte (graphique, chiffres,
-/// piliers) : la semaine et le vocabulaire connu, qui étaient sur l'accueil.
+// MARK: - Progrès
+
+/// L'onglet Progrès de la maquette : trois chiffres en ligne, les 7 derniers jours en
+/// barres fines, puis les piliers que l'app mesure vraiment. Rien n'est inventé : un
+/// pilier sans mesure n'apparaît pas.
 struct ProgressTabView: View {
     @EnvironmentObject private var clock: DayClock
     @Query private var sessions: [DailySession]
     @Query private var studySessions: [StudySession]
+    @Query private var events: [StudyEvent]
     @Query private var lexemes: [LexemeState]
+    @Query private var objectives: [ObjectiveProgress]
+    @Query private var pronunciations: [PronunciationRecord]
     @Query(sort: \PlacementResult.takenAt, order: .reverse) private var placements: [PlacementResult]
+    @State private var selectedDay: Date?
 
     /// Les mêmes jours que la série de l'accueil.
     private var validatedDates: [Date] {
         sessions.compactMap(\.completedAt) + studySessions.compactMap(\.completedAt)
     }
 
-    /// Le cercle d'un jour suit la taille du texte, dans la limite de ce que sept
-    /// colonnes laissent sur un iPhone.
-    @ScaledMetric(relativeTo: .caption) private var dayCircle: CGFloat = 28
-
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    TabHeader(title: "Progrès", subtitle: "Ta semaine et ce que tu sais déjà.")
-                    VStack(alignment: .leading, spacing: 12) {
-                        SectionCaption("Cette semaine")
-                        weeklyActivity
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline) {
+                        TabTitle("Progrès")
+                        Spacer()
+                        if let level = ObjectiveLevels.current(objectives: objectives) {
+                            Text("Niveau \(level)")
+                                .font(.mono(.caption, .medium))
+                                .foregroundStyle(StudyStyle.sage)
+                        }
                     }
-                    frontier
+                    metrics
+                        .padding(.top, 12)
+                    week
+                        .padding(.top, 24)
+                    pillars
+                        .padding(.top, 28)
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 12)
@@ -41,97 +53,267 @@ struct ProgressTabView: View {
         }
     }
 
-    private var weeklyActivity: some View {
-        let validated = Streak.days(validatedOn: validatedDates)
-        return HStack(spacing: 0) {
-            ForEach(weekDays, id: \.self) { date in
-                let studied = validated.contains(Calendar.current.startOfDay(for: date))
-                let today = Calendar.current.isDate(date, inSameDayAs: clock.today)
-                VStack(spacing: 6) {
-                    Text(date, format: .dateTime.weekday(.narrow))
-                        .font(.sans(.caption2, today ? .bold : .regular))
-                        .foregroundStyle(StudyStyle.secondary)
-                    ZStack {
-                        Circle().fill(studied ? StudyStyle.sage : .clear)
-                        Circle().strokeBorder(today ? StudyStyle.accent : StudyStyle.hairline,
-                                              lineWidth: today ? 1.5 : 1)
-                        if studied {
-                            Image(systemName: "checkmark").font(.sans(.caption2, .bold)).foregroundStyle(.white)
-                        } else {
-                            Text(date, format: .dateTime.day())
-                                .font(.mono(.caption2, today ? .semibold : .regular))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.5)
-                                .padding(2)
-                                .foregroundStyle(today ? StudyStyle.accent : StudyStyle.secondary)
+    // MARK: Les trois chiffres
+
+    private var metrics: some View {
+        let streak = Streak.current(validatedOn: validatedDates, today: clock.today)
+        let seconds = events.reduce(0) { $0 + $1.seconds }
+        let active = lexemes.filter { $0.status == LexemeState.Status.active }.count
+        return VStack(spacing: 0) {
+            Hairline()
+            HStack(alignment: .top, spacing: 8) {
+                metric("\(streak) j", "Série")
+                metric(Self.duration(seconds), "Temps total")
+                metric(active.formatted(), "Mots actifs")
+            }
+            .padding(.vertical, 20)
+            Hairline()
+        }
+    }
+
+    private func metric(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(value)
+                .font(.serif(.title2))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(label)
+                .font(.sans(.caption))
+                .foregroundStyle(StudyStyle.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// « 2h 39 », « 45 min ».
+    static func duration(_ seconds: Double) -> String {
+        let minutes = Int(seconds / 60)
+        guard minutes >= 60 else { return "\(minutes) min" }
+        return "\(minutes / 60)h \(String(format: "%02d", minutes % 60))"
+    }
+
+    // MARK: Les 7 derniers jours
+
+    private var lastSevenDays: [Date] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: clock.today)
+        return (0..<7).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+    }
+
+    private var minutesByDay: [Date: Int] {
+        let calendar = Calendar.current
+        var seconds: [Date: Double] = [:]
+        for event in events { seconds[calendar.startOfDay(for: event.day), default: 0] += event.seconds }
+        return seconds.mapValues { Int($0 / 60) }
+    }
+
+    private var week: some View {
+        let days = lastSevenDays
+        let minutes = minutesByDay
+        let selected = selectedDay ?? days.last ?? clock.today
+        let target = DailyPlanner.minutesPerBlock * StudyBlock.allCases.count
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionCaption("7 derniers jours")
+                Spacer()
+                Text(selected.formatted(.dateTime.weekday(.abbreviated).day()).capitalizedFirst
+                     + " · \(minutes[selected] ?? 0) min")
+                    .font(.mono(.caption, .medium))
+            }
+            WeekBars(days: days, minutes: minutes, selected: selected, target: target) { selectedDay = $0 }
+                .frame(height: 120)
+        }
+    }
+
+    // MARK: Les piliers
+
+    private var pillars: some View {
+        let items = pillarItems
+        return VStack(alignment: .leading, spacing: 0) {
+            Hairline()
+            SectionCaption("\(items.count) pilier\(items.count > 1 ? "s" : "")")
+                .padding(.top, 24)
+                .padding(.bottom, 16)
+            VStack(alignment: .leading, spacing: 18) {
+                ForEach(items, id: \.label) { pillar in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(pillar.label).font(.sans(.subheadline, .medium))
+                            Spacer()
+                            Text("\(Int((pillar.value * 100).rounded())) %")
+                                .font(.mono(.caption))
+                                .foregroundStyle(StudyStyle.secondary)
                         }
+                        ThinBar(value: pillar.value, color: pillar.value >= 0.75 ? StudyStyle.sage : StudyStyle.accent)
+                        Text(pillar.detail)
+                            .font(.sans(.caption))
+                            .foregroundStyle(StudyStyle.secondary)
                     }
-                    .frame(width: min(dayCircle, 46), height: min(dayCircle, 46))
+                    .accessibilityElement(children: .combine)
                 }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).day().month()))
-                .accessibilityValue(studied ? "Séance effectuée" : (today ? "Aujourd’hui" : "Pas de séance"))
             }
         }
     }
 
-    private var weekDays: [Date] {
-        let calendar = Calendar.current
-        let start = calendar.dateInterval(of: .weekOfYear, for: clock.today)?.start ?? clock.today
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+    private struct Pillar {
+        let label: String
+        let value: Double
+        let detail: String
     }
 
-    /// La frontière lexicale (étape 5c) : les lemmes connus sur 5 000, et la part de
-    /// l'espagnol courant qu'ils couvrent. Une fois le placement validé.
-    @ViewBuilder
-    private var frontier: some View {
-        if let pack = CurriculumStore.spanish,
-           let placement = placements.first(where: { $0.isCompleted && $0.language == pack.language }) {
+    private var pillarItems: [Pillar] {
+        var items: [Pillar] = []
+        guard let pack = CurriculumStore.spanish else { return items }
+        // Vocabulaire : les lemmes connus parmi les 5 000 du lexique.
+        if let placement = placements.first(where: { $0.isCompleted && $0.language == pack.language }) {
             let frontier = LexicalFrontier.measure(
                 pack: pack, known: KnownVocabulary.lemmas(pack: pack, estimate: placement.lexiconEstimate,
                                                           states: lexemes))
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    SectionCaption("Vocabulaire")
-                    Spacer()
-                    Text(frontier.wordsLabel)
-                        .font(.mono(.footnote, .semibold))
-                        .accessibilityIdentifier("frontier-words")
+            items.append(Pillar(label: "Vocabulaire", value: Double(frontier.known) / Double(max(1, frontier.size)),
+                                detail: frontier.coverageLabel ?? frontier.wordsLabel))
+        }
+        // Grammaire : les objectifs acquis du niveau en cours.
+        if let level = ObjectiveLevels.current(objectives: objectives) {
+            let ids = Set(pack.objectives.filter { $0.level == level }.map(\.id))
+            let acquired = objectives.filter { ids.contains($0.objectiveID) && $0.status == ObjectiveProgress.Status.acquired }.count
+            items.append(Pillar(label: "Grammaire", value: Double(acquired) / Double(max(1, ids.count)),
+                                detail: "\(acquired) objectif\(acquired > 1 ? "s" : "") \(level) acquis sur \(ids.count)"))
+        }
+        // Prononciation : la part de sons justes, au premier essai, sur 30 jours.
+        let stats = PhonemeStats(records: pronunciations, now: DayClock.systemNow())
+        let judged = stats.counts.values.filter { $0.expected >= PhonemeStats.minimumExpected }
+        let expected = judged.reduce(0) { $0 + $1.expected }
+        if expected > 0 {
+            let faults = judged.reduce(0) { $0 + $1.faults }
+            items.append(Pillar(label: "Prononciation", value: 1 - Double(faults) / Double(expected),
+                                detail: "θ, jota, r et v justes au premier essai, sur 30 jours"))
+        }
+        // Régularité : les jours d'étude sur les 14 derniers.
+        let calendar = Calendar.current
+        let since = calendar.date(byAdding: .day, value: -13, to: calendar.startOfDay(for: clock.today)) ?? clock.today
+        // Une minute dans la journée, toutes activités confondues.
+        let studied = Set(minutesByDay.filter { $0.key >= since && $0.value >= 1 }.keys)
+        items.append(Pillar(label: "Régularité", value: Double(studied.count) / 14,
+                            detail: "\(studied.count) jour\(studied.count > 1 ? "s" : "") d'étude sur les 14 derniers"))
+        return items
+    }
+}
+
+/// Les barres des 7 jours, dessinées comme la maquette : un rail pâle, la barre en sauge,
+/// le jour choisi en terracotta, et la ligne pointillée du temps visé.
+struct WeekBars: View {
+    let days: [Date]
+    let minutes: [Date: Int]
+    let selected: Date
+    let target: Int
+    let onSelect: (Date) -> Void
+
+    var body: some View {
+        GeometryReader { geometry in
+            let labelHeight: CGFloat = 22
+            let chartHeight = geometry.size.height - labelHeight
+            let top: CGFloat = 12
+            let railHeight = chartHeight - top
+            let maximum = Double(max(36, target + 10, minutes.values.max() ?? 0))
+            let targetY = top + railHeight * (1 - Double(target) / maximum)
+            ZStack(alignment: .topLeading) {
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: targetY))
+                    path.addLine(to: CGPoint(x: geometry.size.width, y: targetY))
                 }
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(StudyStyle.hairline)
-                        Capsule().fill(StudyStyle.sage)
-                            .frame(width: geometry.size.width
-                                * min(1, Double(frontier.known) / Double(max(1, frontier.size))))
+                .stroke(StudyStyle.hairline, style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+                Text("\(target)m")
+                    .font(.mono(.caption2))
+                    .foregroundStyle(StudyStyle.secondary)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .offset(y: targetY - 16)
+                HStack(alignment: .bottom, spacing: 0) {
+                    ForEach(days, id: \.self) { day in
+                        let value = minutes[day] ?? 0
+                        let isSelected = Calendar.current.isDate(day, inSameDayAs: selected)
+                        Button { onSelect(day) } label: {
+                            VStack(spacing: 6) {
+                                ZStack(alignment: .bottom) {
+                                    RoundedRectangle(cornerRadius: 6).fill(StudyStyle.hairline.opacity(0.45))
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .fill(isSelected ? StudyStyle.accent : StudyStyle.sage.opacity(0.55))
+                                        .frame(height: railHeight * min(1, Double(value) / maximum))
+                                }
+                                .frame(width: 24, height: railHeight)
+                                Text(day, format: .dateTime.weekday(.narrow))
+                                    .font(.sans(.caption, isSelected ? .bold : .medium))
+                                    .foregroundStyle(isSelected ? StudyStyle.ink : StudyStyle.secondary)
+                                    .frame(height: labelHeight - 6)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month()))
+                        .accessibilityValue("\(value) minutes")
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
-                .frame(height: 6)
-                if let coverage = frontier.coverageLabel {
-                    Text(coverage)
-                        .font(.sans(.footnote))
-                        .foregroundStyle(StudyStyle.secondary)
-                        .accessibilityIdentifier("frontier-coverage")
-                }
+                .padding(.top, top)
             }
-            .accessibilityElement(children: .combine)
         }
     }
 }
 
-/// L'onglet Parcours, en attendant la frise de l'étape 5 de la refonte : l'objectif en
-/// cours et le compte des objectifs acquis, par niveau.
+/// Une barre de progression de 6 pt sur un rail en filet.
+struct ThinBar: View {
+    let value: Double
+    var color: Color = StudyStyle.sage
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(StudyStyle.hairline)
+                Capsule().fill(color).frame(width: geometry.size.width * min(1, max(0, value)))
+            }
+        }
+        .frame(height: 6)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Parcours
+
+/// Les niveaux du référentiel, dans l'ordre.
+@MainActor
+enum ObjectiveLevels {
+    static let order = ["A0", "A1", "A2", "B1", "B2", "C1", "C2"]
+
+    static func sorted(_ levels: some Sequence<String>) -> [String] {
+        levels.sorted { (order.firstIndex(of: $0) ?? 99) < (order.firstIndex(of: $1) ?? 99) }
+    }
+
+    /// Le niveau de l'objectif actif ; sinon celui du premier objectif non acquis qui a
+    /// un état. Nil avant le placement.
+    static func current(objectives: [ObjectiveProgress]) -> String? {
+        guard let pack = CurriculumStore.spanish, !objectives.isEmpty else { return nil }
+        let status = Dictionary(objectives.map { ($0.objectiveID, $0.status) }, uniquingKeysWith: { first, _ in first })
+        if let active = pack.objectives.first(where: { status[$0.id] == ObjectiveProgress.Status.active }) {
+            return active.level
+        }
+        return pack.objectives.first { status[$0.id] != ObjectiveProgress.Status.acquired }?.level
+    }
+}
+
+/// L'onglet Parcours de la maquette : le niveau en cours vers le suivant, sa barre, puis
+/// la frise verticale posée sur le canevas. Les niveaux validés et le suivant y tiennent
+/// chacun en une étape ; les objectifs du niveau en cours y sont un par un.
 struct ParcoursView: View {
+    let openToday: () -> Void
     @Query private var objectives: [ObjectiveProgress]
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    TabHeader(title: "Parcours", subtitle: "Les objectifs du référentiel, niveau par niveau.")
+                VStack(alignment: .leading, spacing: 0) {
                     if let pack = CurriculumStore.spanish {
-                        levels(pack)
+                        content(pack)
                     }
                 }
                 .padding(.horizontal, 24)
@@ -145,41 +327,186 @@ struct ParcoursView: View {
         }
     }
 
-    private func levels(_ pack: CurriculumPack) -> some View {
-        let status = Dictionary(objectives.filter { $0.language == pack.language }.map { ($0.objectiveID, $0.status) },
+    private func content(_ pack: CurriculumPack) -> some View {
+        let status = Dictionary(objectives.filter { $0.language == pack.language }.map { ($0.objectiveID, $0) },
                                 uniquingKeysWith: { first, _ in first })
-        let byLevel = Dictionary(grouping: pack.objectives, by: \.level)
-        let order = byLevel.keys.sorted()
+        let levels = ObjectiveLevels.sorted(Set(pack.objectives.map(\.level)))
+        let current = ObjectiveLevels.current(objectives: objectives) ?? levels.first ?? ""
+        let index = levels.firstIndex(of: current) ?? 0
+        let next = index + 1 < levels.count ? levels[index + 1] : nil
+        let inLevel = pack.objectives.filter { $0.level == current }
+        let acquired = inLevel.filter { status[$0.id]?.status == ObjectiveProgress.Status.acquired }.count
+        let share = Double(acquired) / Double(max(1, inLevel.count))
+        let steps = Self.steps(pack: pack, levels: levels, index: index, status: status)
+
         return VStack(alignment: .leading, spacing: 0) {
-            SectionCaption("Niveaux")
-                .padding(.bottom, 4)
-            ForEach(order, id: \.self) { level in
-                let items = byLevel[level] ?? []
-                let acquired = items.filter { status[$0.id] == ObjectiveProgress.Status.acquired }.count
-                let active = items.first { status[$0.id] == ObjectiveProgress.Status.active }
-                LineRow(symbol: acquired == items.count ? "checkmark.circle" : active != nil ? "circle.inset.filled" : "circle",
-                        title: "Niveau \(level)",
-                        detail: active.map { "En cours : \($0.title)" } ?? "\(items.count) objectifs",
-                        trailing: "\(acquired) / \(items.count)", chevron: false)
-                if level != order.last { Hairline() }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                TabTitle(next.map { "Parcours \(current) → \($0)" } ?? "Parcours \(current)")
+                Spacer()
+                Text("\(Int((share * 100).rounded())) %")
+                    .font(.mono(.caption, .semibold))
+                    .foregroundStyle(StudyStyle.accent)
             }
+            Text("Espagnol d'Espagne · \(acquired) objectif\(acquired > 1 ? "s" : "") acquis sur \(inLevel.count)")
+                .font(.sans(.footnote))
+                .foregroundStyle(StudyStyle.secondary)
+                .padding(.top, 4)
+            ThinBar(value: share)
+                .padding(.top, 16)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { offset, step in
+                    TimelineStep(step: step, isLast: offset == steps.count - 1, openToday: openToday)
+                }
+            }
+            .padding(.top, 32)
+        }
+    }
+
+    /// Une étape de la frise.
+    struct Step: Identifiable {
+        enum State { case done, active, reinject, upcoming }
+        let id: String
+        let title: String
+        let detail: String
+        let meta: String
+        let state: State
+    }
+
+    static func steps(pack: CurriculumPack, levels: [String], index: Int,
+                      status: [String: ObjectiveProgress]) -> [Step] {
+        var steps: [Step] = []
+        for level in levels.prefix(index) {
+            let count = pack.objectives.filter { $0.level == level }.count
+            steps.append(Step(id: "level-\(level)", title: "Niveau \(level)", detail: "Les bases de ce niveau sont acquises.",
+                              meta: "Validé · \(count) objectifs", state: .done))
+        }
+        if index < levels.count {
+            for objective in pack.objectives where objective.level == levels[index] {
+                let progress = status[objective.id]
+                let state: Step.State = switch progress?.status {
+                case ObjectiveProgress.Status.acquired: .done
+                case ObjectiveProgress.Status.active: .active
+                case ObjectiveProgress.Status.toReinject: .reinject
+                default: .upcoming
+                }
+                let successes = progress?.successes ?? 0
+                let meta = switch state {
+                case .done: "Acquis"
+                case .active: "En cours" + (successes > 0 ? " · \(successes) réussite\(successes > 1 ? "s" : "")" : "")
+                case .reinject: "À reprendre"
+                case .upcoming: "À venir"
+                }
+                steps.append(Step(id: objective.id, title: objective.title, detail: objective.rule,
+                                  meta: meta, state: state))
+            }
+        }
+        if index + 1 < levels.count {
+            let level = levels[index + 1]
+            let count = pack.objectives.filter { $0.level == level }.count
+            steps.append(Step(id: "level-\(level)", title: "Niveau \(level)", detail: "Le palier suivant.",
+                              meta: "À venir · \(count) objectifs", state: .upcoming))
+        }
+        return steps
+    }
+}
+
+/// Une étape de la frise : la pastille (cochée, cerclée de terracotta ou vide), le trait
+/// vers la suivante, le titre, l'objectif et son état en chasse fixe.
+struct TimelineStep: View {
+    let step: ParcoursView.Step
+    let isLast: Bool
+    let openToday: () -> Void
+
+    private var metaColor: Color {
+        switch step.state {
+        case .done: StudyStyle.sage
+        case .active: StudyStyle.accent
+        case .reinject: StudyStyle.ochre
+        case .upcoming: StudyStyle.secondary
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack(alignment: .top) {
+                if !isLast {
+                    Rectangle()
+                        .fill(step.state == .done ? StudyStyle.sage : StudyStyle.hairline)
+                        .frame(width: 1.5)
+                        .padding(.top, 22)
+                }
+                dot.padding(.top, 2)
+            }
+            .frame(width: 20)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(step.title)
+                    .font(.sans(.subheadline, .semibold))
+                    .foregroundStyle(step.state == .upcoming ? StudyStyle.secondary : StudyStyle.ink)
+                Text(step.detail)
+                    .font(.sans(.footnote))
+                    .foregroundStyle(StudyStyle.secondary)
+                    .lineLimit(step.state == .active ? nil : 2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(step.meta)
+                    .font(.mono(.caption2))
+                    .foregroundStyle(metaColor)
+                    .padding(.top, 2)
+                if step.state == .active {
+                    Button(action: openToday) {
+                        HStack(spacing: 6) {
+                            Text("Ouvrir la séance")
+                            Image(systemName: "arrow.right")
+                        }
+                        .font(.sans(.caption, .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 34)
+                        .background(StudyStyle.button, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 10)
+                    .accessibilityIdentifier("parcours-open-today")
+                }
+            }
+            .padding(.bottom, isLast ? 4 : 28)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private var dot: some View {
+        switch step.state {
+        case .done:
+            Circle().fill(StudyStyle.sage)
+                .overlay(Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy)).foregroundStyle(.white))
+                .frame(width: 20, height: 20)
+        case .active:
+            Circle().fill(StudyStyle.canvas)
+                .overlay(Circle().strokeBorder(StudyStyle.accent, lineWidth: 2.5))
+                .overlay(Circle().fill(StudyStyle.accent).frame(width: 8, height: 8))
+                .frame(width: 20, height: 20)
+        case .reinject:
+            Circle().fill(StudyStyle.canvas)
+                .overlay(Circle().strokeBorder(StudyStyle.ochre, lineWidth: 2))
+                .frame(width: 20, height: 20)
+        case .upcoming:
+            Circle().fill(StudyStyle.canvas)
+                .overlay(Circle().strokeBorder(StudyStyle.hairline, lineWidth: 2))
+                .frame(width: 20, height: 20)
         }
     }
 }
 
-/// L'en-tête d'un onglet sans bandeau : un titre en Fraunces et une ligne d'explication.
-struct TabHeader: View {
-    let title: String
-    let subtitle: String
+/// Le titre d'un onglet sans bandeau : Fraunces SemiBold 26, comme la maquette.
+struct TabTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title)
-                .font(.serif(.title2))
-                .accessibilityAddTraits(.isHeader)
-            Text(subtitle)
-                .font(.sans(.subheadline))
-                .foregroundStyle(StudyStyle.secondary)
-        }
+        Text(text)
+            .font(.custom("Fraunces-SemiBold", size: 26, relativeTo: .title))
+            .tracking(-0.4)
+            .accessibilityAddTraits(.isHeader)
     }
 }
