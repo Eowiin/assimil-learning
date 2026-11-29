@@ -265,6 +265,7 @@ struct WeekBars: View {
 struct ThinBar: View {
     let value: Double
     var color: Color = StudyStyle.sage
+    var height: CGFloat = 6
 
     var body: some View {
         GeometryReader { geometry in
@@ -273,7 +274,7 @@ struct ThinBar: View {
                 Capsule().fill(color).frame(width: geometry.size.width * min(1, max(0, value)))
             }
         }
-        .frame(height: 6)
+        .frame(height: height)
         .accessibilityHidden(true)
     }
 }

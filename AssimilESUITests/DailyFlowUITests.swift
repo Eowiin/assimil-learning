@@ -77,7 +77,7 @@ final class DailyFlowUITests: XCTestCase {
         snapshot(app, "02-decouverte")
 
         // Sortir et revenir : rien n'est validé, la séance est à reprendre.
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["session-quit"])
         XCTAssertTrue(app.buttons["start-session"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["today-done"].exists)
         XCTAssertTrue(app.buttons["start-session"].label.contains("Reprendre"))
@@ -223,7 +223,7 @@ final class DailyFlowUITests: XCTestCase {
                       || app.staticTexts["C'est tout pour aujourd'hui"].exists)
         snapshot(app, "20-vocabulaire-fini")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["session-quit"])
         XCTAssertTrue(app.descendants(matching: .any)["vocab-up-to-date"].firstMatch.waitForExistence(timeout: 5))
     }
 
@@ -288,7 +288,7 @@ final class DailyFlowUITests: XCTestCase {
         tap(app.buttons["pronunciation-next"])
         XCTAssertTrue(app.staticTexts["pronunciation-progress"].label.hasPrefix("Phrase 2 sur"))
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["session-quit"])
         XCTAssertTrue(app.buttons["start-pronunciation"].waitForExistence(timeout: 5))
     }
 
@@ -313,7 +313,7 @@ final class DailyFlowUITests: XCTestCase {
         XCTAssertLessThan(answered, 80, "le test aurait dû s'arrêter avant la fin")
         snapshot(app, "placement-vocabulaire-resultat")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["session-quit"])
         let row = app.buttons["start-placement"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Vocabulaire : environ"), row.label)
@@ -403,7 +403,7 @@ final class DailyFlowUITests: XCTestCase {
         tap(app.buttons["microlesson-done"])
         tap(app.buttons["surgery-sounds"])
         XCTAssertTrue(app.staticTexts["pronunciation-progress"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["session-quit"])
         XCTAssertTrue(app.buttons["surgery-microlesson"].waitForExistence(timeout: 5))
         snapshot(app, "seance-chirurgie")
         tap(app.buttons["block-complete"])

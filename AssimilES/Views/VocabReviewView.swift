@@ -52,11 +52,9 @@ struct VocabReviewView: View {
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StudyStyle.paper)
-        .navigationTitle("Vocabulaire")
-        .navigationBarTitleDisplayMode(.inline)
         // Comme pendant une séance : les notes sont au pouce, la barre d'onglets
         // les serrerait.
-        .toolbar(.hidden, for: .tabBar)
+        .sessionChrome("Vocabulaire")
         .toolbar { toolbar }
         .onAppear(perform: start)
         .onDisappear {
@@ -209,8 +207,9 @@ struct VocabReviewView: View {
             .accessibilityLabel("Écouter la phrase")
             .accessibilityIdentifier("vocab-play")
         }
-        .padding(14)
-        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { Hairline() }
+        .overlay(alignment: .bottom) { Hairline() }
     }
 
     @ViewBuilder

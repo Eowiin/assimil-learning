@@ -17,9 +17,10 @@ struct SoundCheckView: View {
                             .accessibilityIdentifier("sounds-progress")
                         Text(sentence)
                             .font(.serif())
-                            .padding(16)
+                            .padding(.vertical, 16)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 18))
+                            .overlay(alignment: .top) { Hairline() }
+                            .overlay(alignment: .bottom) { Hairline() }
                             .accessibilityIdentifier("sounds-sentence")
                     }
                 }

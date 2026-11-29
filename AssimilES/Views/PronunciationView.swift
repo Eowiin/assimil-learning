@@ -73,9 +73,8 @@ struct PronunciationView: View {
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StudyStyle.paper)
-        .navigationTitle("Prononciation")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .sessionChrome("Prononciation", step: session.phase == .finished || session.sentences.isEmpty ? nil
+                       : (min(session.index + 1, session.sentences.count), session.sentences.count))
         .toolbar {
             if session.phase == .finished {
                 ToolbarItem(placement: .confirmationAction) {

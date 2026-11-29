@@ -174,8 +174,8 @@ struct FillInExerciseView<Footer: View>: View {
                 .padding(.leading, 28)
             }
         }
-        .padding(16)
-        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.vertical, 16)
+        .overlay(alignment: .top) { Hairline() }
     }
 
     private func field(_ item: FillInItem, _ blank: FillInBlank, verdict: BlankVerdict?, locked: Bool) -> some View {
