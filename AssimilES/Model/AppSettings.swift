@@ -20,6 +20,8 @@ final class AppSettings: ObservableObject {
     /// le serveur ne s'allume que si le PC l'est déjà.
     @AppStorage("nasAddress") var nasAddress: String = ""
     /// Le texte des répliques de l'IA. Masqué, on travaille l'oreille : un appui le montre.
+    /// L'accueil d'une installation neuve est passé (`WelcomeView`).
+    @AppStorage("welcomeDone") var welcomeDone: Bool = false
     @AppStorage("conversationShowsText") var conversationShowsText: Bool = true
 
     var session: SessionSettings {

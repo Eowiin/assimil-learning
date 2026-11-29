@@ -12,8 +12,11 @@ final class DailyFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(store: URL, lesson: Int, dayOffset: Int = 0, fakeServer: Bool = false) -> XCUIApplication {
+    private func launch(store: URL, lesson: Int, dayOffset: Int = 0, fakeServer: Bool = false,
+                        welcome: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
+        // L'accueil d'une installation neuve masquerait les parcours : il a son propre test.
+        app.launchArguments += ["-welcomeDone", welcome ? "NO" : "YES"]
         if fakeServer { app.launchEnvironment["ASSIMIL_FAKE_SERVER"] = "1" }
         app.launchEnvironment["ASSIMIL_STORE"] = store.path
         app.launchEnvironment["ASSIMIL_TEXT_DIR"] = fixtures.path
@@ -297,6 +300,8 @@ final class DailyFlowUITests: XCTestCase {
     /// quand on revient.
     func testPlacementVocabulary() throws {
         let app = launch(store: newStore(), lesson: 1)
+        // Sans PC réglé, Aujourd'hui le signale au-dessus du test.
+        XCTAssertTrue(app.descendants(matching: .any)["server-line"].waitForExistence(timeout: 5))
         tap(app.buttons["start-placement"])
         tap(app.buttons["placement-start"])
         let word = app.staticTexts["vocab-test-word"]
@@ -319,6 +324,46 @@ final class DailyFlowUITests: XCTestCase {
         XCTAssertTrue(row.label.contains("Vocabulaire : environ"), row.label)
         tap(row)
         XCTAssertTrue(app.staticTexts["vocab-test-estimate"].waitForExistence(timeout: 5))
+    }
+
+    /// Une installation neuve : l'accueil, le PC (en ligne, faux serveur), la voix, puis
+    /// le test de niveau s'ouvre de lui-même. Quitté, l'accueil ne revient pas.
+    func testWelcomeLeadsToPlacement() throws {
+        let app = launch(store: newStore(), lesson: 1, fakeServer: true, welcome: true)
+        XCTAssertTrue(app.staticTexts["welcome-title"].waitForExistence(timeout: 5))
+        snapshot(app, "accueil-bienvenue")
+        tap(app.buttons["welcome-start"])
+        XCTAssertTrue(app.descendants(matching: .any)["welcome-server-online"].waitForExistence(timeout: 5))
+        snapshot(app, "accueil-pc")
+        tap(app.buttons["welcome-server-next"])
+        snapshot(app, "accueil-voix")
+
+        let allow = app.buttons["welcome-voice-allow"]
+        if allow.waitForExistence(timeout: 3) {
+            allow.tap()
+            // Les deux alertes du système : micro, puis reconnaissance vocale.
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            for _ in 0..<2 {
+                let button = springboard.alerts.buttons.matching(
+                    NSPredicate(format: "label IN %@", ["Allow", "Autoriser", "OK"])).firstMatch
+                if button.waitForExistence(timeout: 5) { button.tap() }
+            }
+        }
+        tap(app.buttons["welcome-finish"])
+        XCTAssertTrue(app.buttons["placement-start"].waitForExistence(timeout: 5))
+        snapshot(app, "accueil-test")
+
+        tap(app.buttons["session-quit"])
+        XCTAssertTrue(app.buttons["start-placement"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["server-line"].exists, "le faux serveur est en ligne")
+        app.terminate()
+        // Sans l'argument qui force l'accueil : c'est le réglage enregistré qui décide.
+        if let index = app.launchArguments.firstIndex(of: "-welcomeDone") {
+            app.launchArguments.removeSubrange(index...(index + 1))
+        }
+        app.launch()
+        XCTAssertTrue(app.buttons["start-placement"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["welcome-title"].exists)
     }
 
     /// Le placement entier avec le faux serveur : le vocabulaire, des défis (le premier
@@ -571,7 +616,7 @@ final class RealTextUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["ASSIMIL_STORE"] = FileManager.default.temporaryDirectory
             .appendingPathComponent("assimil-real-\(UUID().uuidString).store").path
-        app.launchArguments += ["-currentLesson", "1"]
+        app.launchArguments += ["-currentLesson", "1", "-welcomeDone", "YES"]
         app.launch()
 
         func tap(_ element: XCUIElement) {
