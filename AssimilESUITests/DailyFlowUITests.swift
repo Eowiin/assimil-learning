@@ -77,7 +77,7 @@ final class DailyFlowUITests: XCTestCase {
         snapshot(app, "02-decouverte")
 
         // Sortir et revenir : rien n'est validé, la séance est à reprendre.
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["session-quit"])
         XCTAssertTrue(app.buttons["start-session"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["today-done"].exists)
         XCTAssertTrue(app.buttons["start-session"].label.contains("Reprendre"))
@@ -178,11 +178,12 @@ final class DailyFlowUITests: XCTestCase {
         app.terminate()
         app = launch(store: store, lesson: 1, dayOffset: 1)
         XCTAssertTrue(app.buttons["start-session"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Leçon 2 · 7 phrases"].exists || app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Leçon 2'")).firstMatch.exists)
+        XCTAssertTrue(app.buttons["start-session"].label.contains("Leçon 2 ·"), app.buttons["start-session"].label)
         snapshot(app, "10-lendemain")
 
         // Les mots de la leçon validée la veille arrivent : trois nouveaux.
         XCTAssertFalse(app.buttons["Marquer à revoir"].exists, "le drapeau est retiré")
+        app.tabBars.buttons["Révision"].tap()
         let vocab = app.buttons["start-vocab"]
         XCTAssertTrue(vocab.waitForExistence(timeout: 5))
         XCTAssertTrue(vocab.label.contains("3 nouveaux"), vocab.label)
@@ -202,6 +203,7 @@ final class DailyFlowUITests: XCTestCase {
         // Un arrêt brutal ne perd pas la note : deux nouveaux au retour.
         app.terminate()
         app = launch(store: store, lesson: 1, dayOffset: 1)
+        app.tabBars.buttons["Révision"].tap()
         XCTAssertTrue(app.buttons["start-vocab"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["start-vocab"].label.contains("2 nouveaux"), app.buttons["start-vocab"].label)
         tap(app.buttons["start-vocab"])
@@ -221,8 +223,8 @@ final class DailyFlowUITests: XCTestCase {
                       || app.staticTexts["C'est tout pour aujourd'hui"].exists)
         snapshot(app, "20-vocabulaire-fini")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["Vocabulaire à jour"].waitForExistence(timeout: 5))
+        tap(app.buttons["session-quit"])
+        XCTAssertTrue(app.descendants(matching: .any)["vocab-up-to-date"].firstMatch.waitForExistence(timeout: 5))
     }
 
     /// La conversation n'apparaît que si le serveur l'offre. Le micro n'est pas
@@ -230,10 +232,13 @@ final class DailyFlowUITests: XCTestCase {
     func testConversationOnlyWithServer() throws {
         var app = launch(store: newStore(), lesson: 1)
         XCTAssertTrue(app.buttons["start-session"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Révision"].tap()
         XCTAssertFalse(app.buttons["start-conversation"].exists)
         app.terminate()
 
+        // L'entraînement libre vit dans Révision, sous « S'entraîner ».
         app = launch(store: newStore(), lesson: 1, fakeServer: true)
+        app.tabBars.buttons["Révision"].tap()
         tap(app.buttons["start-conversation"])
         XCTAssertTrue(app.staticTexts["¡Hola! ¿Qué has hecho hoy?"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["conversation-mic"].isEnabled)
@@ -258,10 +263,12 @@ final class DailyFlowUITests: XCTestCase {
     func testPronunciationOnlyWithServer() throws {
         var app = launch(store: newStore(), lesson: 1)
         XCTAssertTrue(app.buttons["start-session"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Révision"].tap()
         XCTAssertFalse(app.buttons["start-pronunciation"].exists)
         app.terminate()
 
         app = launch(store: newStore(), lesson: 1, fakeServer: true)
+        app.tabBars.buttons["Révision"].tap()
         tap(app.buttons["start-pronunciation"])
         XCTAssertTrue(app.staticTexts["pronunciation-progress"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["pronunciation-progress"].label.hasPrefix("Phrase 1 sur"))
@@ -281,7 +288,7 @@ final class DailyFlowUITests: XCTestCase {
         tap(app.buttons["pronunciation-next"])
         XCTAssertTrue(app.staticTexts["pronunciation-progress"].label.hasPrefix("Phrase 2 sur"))
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["session-quit"])
         XCTAssertTrue(app.buttons["start-pronunciation"].waitForExistence(timeout: 5))
     }
 
@@ -306,7 +313,7 @@ final class DailyFlowUITests: XCTestCase {
         XCTAssertLessThan(answered, 80, "le test aurait dû s'arrêter avant la fin")
         snapshot(app, "placement-vocabulaire-resultat")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["session-quit"])
         let row = app.buttons["start-placement"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Vocabulaire : environ"), row.label)
@@ -380,15 +387,15 @@ final class DailyFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["placement-completed"].waitForExistence(timeout: 5))
         snapshot(app, "placement-valide")
         tap(app.buttons["placement-close"])
-        XCTAssertTrue(app.buttons["start-conversation"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["block-surgery"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["start-placement"].exists)
 
-        // Le placement validé, la séance adaptative du jour apparaît sur l'accueil.
-        tap(app.buttons["start-adaptive"])
-        XCTAssertTrue(app.staticTexts["adaptive-objective"].waitForExistence(timeout: 5))
+        // Le placement validé, la séance adaptative du jour apparaît sur l'accueil : le
+        // bandeau et « Au programme ». Le bouton du bandeau ouvre le prochain bloc.
+        XCTAssertTrue(app.buttons["block-surgery"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["block-absorption"].isEnabled, "l'ordre est fixe")
         snapshot(app, "seance-adaptative")
-        tap(app.buttons["block-surgery"])
+        tap(app.buttons["start-adaptive"])
         // Le bloc 1 : la micro-leçon de l'objectif, puis les sons (faux serveur).
         tap(app.buttons["surgery-microlesson"])
         XCTAssertTrue(app.staticTexts["Exemples"].waitForExistence(timeout: 5))
@@ -396,7 +403,7 @@ final class DailyFlowUITests: XCTestCase {
         tap(app.buttons["microlesson-done"])
         tap(app.buttons["surgery-sounds"])
         XCTAssertTrue(app.staticTexts["pronunciation-progress"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tap(app.buttons["session-quit"])
         XCTAssertTrue(app.buttons["surgery-microlesson"].waitForExistence(timeout: 5))
         snapshot(app, "seance-chirurgie")
         tap(app.buttons["block-complete"])
@@ -442,13 +449,11 @@ final class DailyFlowUITests: XCTestCase {
         snapshot(app, "seance-conversation")
         tap(app.buttons["block-complete"])
         waitEnabled(app.buttons["block-automation"])
-        app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons["start-adaptive"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["start-adaptive"].label.contains("Bloc 4 sur 4"), app.buttons["start-adaptive"].label)
 
         // Le bloc 4 : la rafale (décompte, une réponse, récapitulatif), puis l'écrit.
         tap(app.buttons["start-adaptive"])
-        tap(app.buttons["block-automation"])
         tap(app.buttons["automation-speed"])
         XCTAssertTrue(app.staticTexts["conversation-countdown"].waitForExistence(timeout: 5))
         tap(app.buttons["conversation-mic"])
@@ -487,21 +492,33 @@ final class DailyFlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["automation-writing"].label.contains("Corrigé"), app.buttons["automation-writing"].label)
         snapshot(app, "seance-automatisation")
         tap(app.buttons["block-complete"])
-        XCTAssertTrue(app.staticTexts["adaptive-done"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["adaptive-done"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["new-cycle"].exists)
         snapshot(app, "seance-faite")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.buttons["start-adaptive"].waitForExistence(timeout: 5))
 
-        app.tabBars.buttons["Réglages"].tap()
+        tap(app.buttons["open-settings"])
         XCTAssertTrue(app.buttons["settings-placement"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["settings-placement"].label.contains("Niveau A0"))
+        tap(app.buttons["settings-done"])
+
+        // Les trois autres onglets, avec un placement validé et un cycle fait.
+        app.tabBars.buttons["Parcours"].tap()
+        XCTAssertTrue(app.buttons["parcours-open-today"].waitForExistence(timeout: 5))
+        snapshot(app, "onglet-parcours")
+        app.tabBars.buttons["Révision"].tap()
+        snapshot(app, "onglet-revision")
+        app.tabBars.buttons["Progrès"].tap()
+        snapshot(app, "onglet-progres")
+        app.tabBars.buttons["Parcours"].tap()
+        tap(app.buttons["parcours-open-today"])
+        XCTAssertTrue(app.buttons["new-cycle"].waitForExistence(timeout: 5))
     }
 
     func testWeeklyReviewWithoutExercises() throws {
         let app = launch(store: newStore(), lesson: 7)
         XCTAssertTrue(app.buttons["start-session"].waitForExistence(timeout: 5))
         // Trois étapes, sans les deux exercices.
-        XCTAssertEqual(app.otherElements["stage-progress"].value as? String, "Étape 1 sur 3 · Découverte")
+        XCTAssertEqual(app.buttons["start-session"].value as? String, "Étape 1 sur 3 · Découverte")
         snapshot(app, "11-revision-accueil")
 
         tap(app.buttons["start-session"])

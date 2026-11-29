@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var backupFolder: URL?
     @State private var showBackupMover = false
     @State private var backupError: String?
+    @Environment(\.dismiss) private var dismiss
 
     private var dailyLesson: Int? {
         DailyCourse.status(anchorUnit: anchors.first?.unit ?? settings.currentLesson,
@@ -63,7 +64,7 @@ struct SettingsView: View {
                             HStack(spacing: 6) {
                                 Text(dailyLesson.map(String.init) ?? "Parcours terminé")
                                 Image(systemName: "chevron.right")
-                                    .font(.footnote.weight(.semibold))
+                                    .font(.sans(.footnote, .semibold))
                                     .foregroundStyle(.tertiary)
                             }
                         }
@@ -138,6 +139,13 @@ struct SettingsView: View {
             .studyListBackground()
             .navigationTitle("Réglages")
             .navigationBarTitleDisplayMode(.inline)
+            // Une feuille ouverte depuis Aujourd'hui (refonte Cadence).
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("OK") { dismiss() }
+                        .accessibilityIdentifier("settings-done")
+                }
+            }
             .sheet(isPresented: $showPosition) {
                 CoursePositionSheet(lesson: dailyLesson ?? manifest.lessonCount) { lesson in
                     DailyCourseStore(context: context, manifest: manifest)

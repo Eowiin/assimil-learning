@@ -403,17 +403,19 @@ et la sortie audio est rendue à la séance dès la prise terminée.
   incrémenté. Valider deux fois, rouvrir l'écran ou relancer l'app ne peut donc pas
   avancer deux fois.
 - Une fois validée : « Séance terminée pour aujourd'hui », la leçon de demain, et plus
-  aucun bouton de nouvelle leçon. Les leçons et l'écoute libre restent accessibles.
+  aucun bouton de nouvelle leçon. Sur l'accueil, la ligne de la leçon passe à « Leçon du
+  jour validée » ; son menu « … » garde « Revoir la séance » et « Retravailler cette
+  leçon demain ».
 - Le lendemain est le **jour calendaire local**, pas 24 heures : validée à 23 h 30, la
   suivante est là à minuit. `DayClock` suit `NSCalendarDayChanged`, les changements
   d'heure et le retour au premier plan : l'accueil se met à jour app ouverte.
 - **Jours manqués** : aucune leçon sautée. **Séance inachevée** : reprise, quel que soit
   le jour. **Difficulté** : « Retravailler cette leçon demain » rouvre la même leçon.
-- L'**écoute libre** vit dans l'onglet Leçons, ◎ pour aller à la leçon en cours. Une
-  leçon ouvre sa page — le texte complet de l'étape Compréhension, chaque phrase
-  réécoutable — et « Écouter la leçon » la joue d'un trait, exercice compris.
-  « Reprendre » sur les leçons commencées, la reprise dans `LessonProgress`, sans
-  effet sur la séance du jour. L'accueil ne parle que de la séance et des révisions.
+- L'**écoute libre** et l'onglet Leçons sont retirés par la refonte « Cadence »
+  (étape 2, `docs/refonte-cadence.md`) : le contenu Assimil est appelé à partir, et la
+  leçon du jour reste sur l'accueil, sous « En plus ». Les quatre onglets sont
+  Aujourd'hui, Parcours, Révision et Progrès ; les réglages s'ouvrent depuis la barre
+  d'Aujourd'hui.
 - **Un seul mode d'écoute libre** (#19). Répétition et La vague, l'annonce du
   numéro de leçon et le choix d'inclure l'exercice ont été retirés après un mois
   d'usage : seule la séance du jour servait. La répétition reste dans la séance du
@@ -980,9 +982,9 @@ Le projet utilise les *synchronized file groups* de Xcode 16+ : tout fichier
 ajouté sous `AssimilES/` est pris en compte sans toucher au projet.
 
 **La lecture en arrière-plan tient à `AssimilES-Info.plist`**, à la racine et non
-sous `AssimilES/` (le groupe synchronisé le copierait dans l'app en plus). Il ne
-contient que `UIBackgroundModes = audio` ; Xcode le fusionne avec l'Info.plist
-qu'il génère. Le réglage `INFOPLIST_KEY_UIBackgroundModes` qui le déclarait avant
+sous `AssimilES/` (le groupe synchronisé le copierait dans l'app en plus). Il
+contient `UIBackgroundModes = audio` et `UIAppFonts` (les polices de `AssimilES/Fonts/`) ;
+Xcode le fusionne avec l'Info.plist qu'il génère. Le réglage `INFOPLIST_KEY_UIBackgroundModes` qui le déclarait avant
 n'existe pas : Xcode l'ignorait sans rien dire, et l'iPhone suspendait l'app dès
 le retour à l'accueil. Le simulateur, lui, continuait de jouer — c'est sur
 l'appareil que ça se vérifie :
@@ -990,6 +992,12 @@ l'appareil que ça se vérifie :
 ```bash
 plutil -p <chemin>/AssimilES.app/Info.plist | grep -A2 UIBackgroundModes
 ```
+
+**Les polices** de la refonte « Cadence » (`docs/refonte-cadence.md`) sont des
+instances statiques des polices variables de Google Fonts (licence OFL, jointe dans
+`AssimilES/Fonts/`) : Fraunces (opsz 28, SOFT 0, WONK 0), DM Sans (opsz 14) et
+JetBrains Mono, fixées avec `fontTools varLib.instancer`. iOS applique mal une graisse à
+une police variable embarquée. Une police ajoutée se déclare aussi dans `UIAppFonts`.
 
 Le journal audio (`AudioLog` : lecture, pauses, passages en arrière-plan,
 interruptions, changements de sortie) se lit dans Console.app, sous-système

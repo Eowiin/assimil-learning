@@ -74,8 +74,12 @@ struct SurgeryBlockContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(Self.parts(cycle: session.cycle)) { part in row(part) }
+        let parts = Array(Self.parts(cycle: session.cycle))
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(parts) { part in
+                if part != parts.first { Hairline() }
+                row(part)
+            }
         }
         .navigationDestination(item: $openedPart) { part in destination(part) }
         .onChange(of: openedPart) { old, new in
@@ -111,26 +115,10 @@ struct SurgeryBlockContent: View {
             onOpen()
             openedPart = part
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: done ? "checkmark.circle.fill" : part.symbol)
-                    .font(.title2)
-                    .foregroundStyle(StudyStyle.accent)
-                    .frame(width: 44, height: 44)
-                    .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 14))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(part.title).font(.headline)
-                    Text(state.detail).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                if state.openable {
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .contentShape(Rectangle())
+            ProgramRow(dot: done ? StudyStyle.sage : state.openable ? StudyStyle.accent : StudyStyle.hairline,
+                       title: part.title, detail: state.detail, meta: nil, chevron: state.openable, detailLines: 2)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ProgramRowStyle())
         .disabled(!state.openable)
         .accessibilityIdentifier("surgery-\(part.rawValue)")
     }
@@ -199,10 +187,10 @@ struct MicroLessonView: View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Objectif · \(objective.level)")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.sans(.subheadline, .semibold))
                         .foregroundStyle(.secondary)
                     Text(objective.title)
-                        .font(.title2.weight(.bold))
+                        .font(.serif(.title2))
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(lesson.lines.enumerated()), id: \.offset) { _, line in
@@ -214,7 +202,7 @@ struct MicroLessonView: View {
                 }
                 .accessibilityIdentifier("microlesson-lines")
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Exemples").font(.headline)
+                    Text("Exemples").font(.sans(.headline))
                     ForEach(Array(lesson.examples.enumerated()), id: \.offset) { index, example in
                         HStack(alignment: .top, spacing: 4) {
                             Button {
@@ -222,13 +210,13 @@ struct MicroLessonView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(example.es)
-                                        .font(.system(.title3, design: .serif))
+                                        .font(.serif(.title3))
                                         .foregroundStyle(.primary)
                                     if revealed.contains(index) {
                                         Text(example.fr).foregroundStyle(.secondary)
                                     } else {
                                         Label("Traduction", systemImage: "eye")
-                                            .font(.caption)
+                                            .font(.sans(.caption))
                                             .foregroundStyle(.secondary)
                                     }
                                 }
@@ -237,8 +225,8 @@ struct MicroLessonView: View {
                             .buttonStyle(.plain)
                             VoiceButton(text: example.es, player: voicePlayer)
                         }
-                        .padding(14)
-                        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .padding(.vertical, 14)
+                        .overlay(alignment: .top) { Hairline() }
                     }
                 }
                 Button("Compris") { dismiss() }
@@ -251,7 +239,6 @@ struct MicroLessonView: View {
         }
         .background(StudyStyle.paper)
         .onDisappear { voicePlayer.stop() }
-        .navigationTitle("Micro-leçon")
-        .navigationBarTitleDisplayMode(.inline)
+        .sessionChrome("Micro-leçon")
     }
 }

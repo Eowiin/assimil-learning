@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import Translation
 
 /// Une conversation réglée d'avance : celle du calibrage du placement, ou le jeu de
 /// rôle de la séance du jour. Un profil fixé (niveau, objectif, lemmes connus), parfois
@@ -33,6 +34,9 @@ struct ConversationSetup {
     /// La fin rend la main au lieu de fermer l'écran (« Continuer ») : le récapitulatif
     /// (nil s'il a échoué, ou sans phrase) et le nombre de réponses. Nil : « Fermer ».
     var onDone: ((ConversationReview?, Int) -> Void)? = nil
+    /// Posée dans un écran qui a déjà son en-tête de séance (le test de niveau) : la
+    /// conversation n'en ajoute pas un deuxième, seulement son titre et ses boutons.
+    var embedded = false
 }
 
 /// La conversation avec l'IA, en talkie-walkie : elle ouvre, on touche le micro
@@ -50,6 +54,10 @@ struct ConversationView: View {
     @State private var session: ConversationSession
     /// Les répliques de l'IA dont on a demandé le texte, quand il est masqué.
     @State private var revealed: Set<ConversationLine.ID> = []
+    /// Les traductions demandées (« Traduire »), faites sur l'iPhone.
+    @State private var translations: [ConversationLine.ID: String] = [:]
+    @State private var translating: ConversationLine.ID?
+    @State private var translationConfig: TranslationSession.Configuration?
     /// Secondes d'étude pas encore inscrites (`StudyTime`).
     @State private var unrecorded: Double = 0
     @State private var lastTick = DayClock.systemNow()
@@ -99,9 +107,8 @@ struct ConversationView: View {
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StudyStyle.paper)
-        .navigationTitle(finished ? "Récapitulatif" : setup?.title ?? "Conversation")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .modifier(ConversationChrome(title: finished ? "Récapitulatif" : setup?.title ?? "Conversation",
+                                     embedded: setup?.embedded == true))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 if finished, let onDone = setup?.onDone {
@@ -151,18 +158,18 @@ struct ConversationView: View {
     private var transcript: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 12) {
+                LazyVStack(alignment: .leading, spacing: 20) {
                     if let intro = setup?.intro {
                         Text(intro)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .font(.sans(.footnote))
+                            .foregroundStyle(StudyStyle.secondary)
                             .accessibilityIdentifier("conversation-intro")
                     } else if let summary = session.profile?.summary {
                         // Ce que le partenaire a reçu : on voit ce qu'il cherche à faire
                         // pratiquer, et qu'il a bien reçu quelque chose.
                         Text(summary)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .font(.sans(.footnote))
+                            .foregroundStyle(StudyStyle.secondary)
                             .accessibilityIdentifier("conversation-profile")
                     }
                     ForEach(session.lines) { line in
@@ -172,7 +179,7 @@ struct ConversationView: View {
                         thinking.id("thinking")
                     }
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 20)
                 .padding(.vertical, 20)
             }
             .onChange(of: session.lines.count) {
@@ -181,6 +188,15 @@ struct ConversationView: View {
             .onChange(of: session.phase) {
                 if session.phase == .waiting { withAnimation { proxy.scrollTo("thinking", anchor: .bottom) } }
             }
+        }
+        // La traduction d'une réplique, sur l'iPhone (Translation d'Apple) : elle part
+        // quand on touche « Traduire ».
+        .translationTask(translationConfig) { translator in
+            guard let id = translating, let line = session.lines.first(where: { $0.id == id }) else { return }
+            if let response = try? await translator.translate(line.text) {
+                translations[id] = response.targetText
+            }
+            translating = nil
         }
     }
 
@@ -191,15 +207,17 @@ struct ConversationView: View {
             // Une demande, en français : elle se distingue d'une réponse.
             HStack {
                 Spacer(minLength: 48)
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: 4) {
                     Label("Je ne sais pas le dire", systemImage: "questionmark.bubble")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.sans(.caption, .semibold))
+                        .foregroundStyle(StudyStyle.secondary)
                     Text(line.text)
+                        .font(.sans(.subheadline))
                 }
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(StudyStyle.button, lineWidth: 1))
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .overlay(UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 18,
+                                                bottomTrailingRadius: 5, topTrailingRadius: 18)
+                    .strokeBorder(StudyStyle.ochre, lineWidth: 1.5))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Ta demande : \(line.text)")
                 .accessibilityIdentifier("learner-ask")
@@ -208,31 +226,73 @@ struct ConversationView: View {
             HStack {
                 Spacer(minLength: 48)
                 Text(line.text)
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .foregroundStyle(.white)
-                    .background(StudyStyle.button, in: RoundedRectangle(cornerRadius: 18))
+                    .font(.sans(.subheadline))
+                    .lineSpacing(3)
+                    .foregroundStyle(StudyStyle.heroInk)
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .background(StudyStyle.heroStart,
+                                in: UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 18,
+                                                           bottomTrailingRadius: 5, topTrailingRadius: 18))
                     .accessibilityLabel("Toi : \(line.text)")
             }
         case .partner:
-            HStack(alignment: .bottom, spacing: 8) {
-                partnerText(line)
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 18))
-                if line.audio?.isEmpty == false {
-                    Button {
-                        session.replay(line)
-                    } label: {
-                        Image(systemName: session.playingLine == line.id ? "stop.circle.fill" : "speaker.wave.2.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(StudyStyle.accent)
-                            .contentTransition(.symbolEffect(.replace))
+            HStack {
+                VStack(alignment: .leading, spacing: 6) {
+                    partnerText(line)
+                        .font(.sans(.subheadline))
+                        .lineSpacing(3)
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .background(StudyStyle.surface,
+                                    in: UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 5,
+                                                               bottomTrailingRadius: 18, topTrailingRadius: 18))
+                    if let french = translations[line.id] {
+                        Text(french)
+                            .font(.sans(.footnote))
+                            .foregroundStyle(StudyStyle.secondary)
+                            .marginNote()
+                            .padding(.top, 2)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(session.playingLine == line.id ? "Arrêter" : "Réécouter")
+                    lineActions(line)
                 }
-                Spacer(minLength: 32)
+                Spacer(minLength: 40)
             }
         }
+    }
+
+    /// Sous une réplique de l'IA : « Traduire » et « Écouter », en petit, comme la maquette.
+    private func lineActions(_ line: ConversationLine) -> some View {
+        HStack(spacing: 16) {
+            if settings.conversationShowsText || revealed.contains(line.id) {
+                Button {
+                    if translations[line.id] != nil {
+                        translations[line.id] = nil
+                    } else {
+                        translating = line.id
+                        if translationConfig == nil {
+                            translationConfig = .init(source: Locale.Language(identifier: "es"),
+                                                      target: Locale.Language(identifier: "fr"))
+                        } else {
+                            translationConfig?.invalidate()
+                        }
+                    }
+                } label: {
+                    Text(translations[line.id] != nil ? "Masquer la traduction"
+                         : translating == line.id ? "Traduction…" : "Traduire")
+                }
+                .font(.sans(.caption, .semibold))
+                .foregroundStyle(StudyStyle.accent)
+                .accessibilityIdentifier("partner-translate")
+            }
+            if line.audio?.isEmpty == false {
+                Button(session.playingLine == line.id ? "Arrêter" : "Écouter") {
+                    session.replay(line)
+                }
+                .font(.sans(.caption, .medium))
+                .foregroundStyle(StudyStyle.secondary)
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 2)
     }
 
     /// Le texte masqué se montre d'un appui : on écoute d'abord, on lit si besoin.
@@ -246,10 +306,9 @@ struct ConversationView: View {
                 revealed.insert(line.id)
             } label: {
                 Label("Afficher le texte", systemImage: "eye")
-                    .font(.subheadline)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(StudyStyle.secondary)
         }
     }
 
@@ -257,15 +316,19 @@ struct ConversationView: View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
             Text(session.phase == .opening ? "L'IA prépare la conversation…" : "L'IA t'écoute et réfléchit…")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.sans(.subheadline))
+                .foregroundStyle(StudyStyle.secondary)
         }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 18))
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(StudyStyle.surface,
+                    in: UnevenRoundedRectangle(topLeadingRadius: 18, bottomLeadingRadius: 5,
+                                               bottomTrailingRadius: 18, topTrailingRadius: 18))
     }
 
     // MARK: - Le micro
 
+    /// La zone basse de la maquette, sous un filet : les ondes, le micro rond de 58 pt,
+    /// et ce qu'il faut faire, en petit.
     private var controls: some View {
         VStack(spacing: 10) {
             if !session.currentHints.isEmpty {
@@ -279,30 +342,42 @@ struct ConversationView: View {
             }
             if let target = setup?.targetSeconds {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    countdown(target, now: context.date)
+                    countdownTime(target, now: context.date)
                 }
-            } else {
-                status
             }
-            HStack(spacing: 24) {
+            VoiceWaves(live: session.phase == .recording)
+                .frame(width: 176, height: 24)
+            HStack(spacing: 28) {
                 if session.phase == .recording {
                     Button("Annuler", systemImage: "xmark") { session.cancelRecording() }
                         .labelStyle(.iconOnly)
-                        .font(.title3)
-                        .frame(width: 52, height: 52)
-                        .background(StudyStyle.surface, in: Circle())
+                        .font(.sans(.subheadline, .semibold))
+                        .foregroundStyle(StudyStyle.secondary)
+                        .frame(width: 44, height: 44)
+                        .overlay(Circle().strokeBorder(StudyStyle.hairline, lineWidth: 1))
                         .accessibilityLabel("Annuler la prise")
                 } else {
-                    Color.clear.frame(width: 52, height: 52)
+                    Color.clear.frame(width: 44, height: 44)
                 }
                 micButton
-                Color.clear.frame(width: 52, height: 52)
+                Color.clear.frame(width: 44, height: 44)
             }
+            Group {
+                if let target = setup?.targetSeconds {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        countdownStatus(target, now: context.date)
+                    }
+                } else {
+                    status
+                }
+            }
+            .font(.sans(.caption))
         }
-        .padding(.top, 12)
-        .padding(.bottom, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
         .frame(maxWidth: .infinity)
-        .background(StudyStyle.paper)
+        .background(StudyStyle.canvas)
+        .overlay(alignment: .top) { Hairline() }
     }
 
     private var micButton: some View {
@@ -312,11 +387,12 @@ struct ConversationView: View {
             Task { await session.toggleMic() }
         } label: {
             Image(systemName: recording ? "arrow.up" : "mic.fill")
-                .font(.system(size: 30, weight: .semibold))
+                .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(.white)
-                .frame(width: 84, height: 84)
-                .background(recording ? (session.asking ? Color.orange : Color.red) : StudyStyle.button, in: Circle())
-                .symbolEffect(.pulse, isActive: recording)
+                .frame(width: 58, height: 58)
+                // Une demande en français se distingue d'une réponse : le micro passe en ocre.
+                .background(recording && session.asking ? StudyStyle.ochre : StudyStyle.button, in: Circle())
+                .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)
@@ -333,9 +409,8 @@ struct ConversationView: View {
             Task { await session.ask() }
         } label: {
             Label("Je ne sais pas le dire", systemImage: "questionmark.bubble")
-                .font(.subheadline.weight(.semibold))
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(StudySecondaryButtonStyle())
         .accessibilityHint("Dis en français ce que tu veux dire : l'IA te donne l'espagnol")
         .accessibilityIdentifier("conversation-ask")
     }
@@ -367,7 +442,7 @@ struct ConversationView: View {
         case .failed(let reason):
             VStack(spacing: 8) {
                 Text(reason)
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)
                 Button("Réessayer", systemImage: "arrow.clockwise") {
@@ -380,23 +455,28 @@ struct ConversationView: View {
         }
     }
 
-    /// Le temps qui reste, puis « touche Terminer » une fois la durée passée, quand
-    /// c'est à l'apprenant.
+    /// Le temps qui reste, au-dessus des ondes.
     @ViewBuilder
-    private func countdown(_ target: Double, now: Date) -> some View {
+    private func countdownTime(_ target: Double, now: Date) -> some View {
+        let left = max(0, target - now.timeIntervalSince(session.startedAt))
+        if left > 0 || session.phase != .ready {
+            Text("\(Int(left) / 60):\(String(format: "%02d", Int(left) % 60))")
+                .font(.mono(.footnote, .semibold))
+                .foregroundStyle(StudyStyle.secondary)
+                .accessibilityIdentifier("conversation-countdown")
+        }
+    }
+
+    /// « Touche Terminer » une fois la durée passée, quand c'est à l'apprenant ; sinon
+    /// la consigne habituelle.
+    @ViewBuilder
+    private func countdownStatus(_ target: Double, now: Date) -> some View {
         let left = max(0, target - now.timeIntervalSince(session.startedAt))
         if left == 0, session.phase == .ready {
             hint("C'est \(Int(target / 60)) minutes : touche Terminer")
                 .accessibilityIdentifier("conversation-time-up")
         } else {
-            VStack(spacing: 4) {
-                Text("\(Int(left) / 60):\(String(format: "%02d", Int(left) % 60))")
-                    .font(.footnote.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("conversation-countdown")
-                status
-            }
+            status
         }
     }
 
@@ -404,7 +484,7 @@ struct ConversationView: View {
     private func reflexBadge(_ text: String) -> some View {
         let fast = session.reflex.lastWasReflex
         return Label(text, systemImage: fast ? "bolt.fill" : "timer")
-            .font(.subheadline.weight(.semibold))
+            .font(.sans(.subheadline, .semibold))
             .monospacedDigit()
             .foregroundStyle(fast ? StudyStyle.accent : .secondary)
             .padding(.horizontal, 12).padding(.vertical, 6)
@@ -421,27 +501,28 @@ struct ConversationView: View {
     private func hints(_ hints: [ConversationHint]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Pour commencer ta réponse")
-                .font(.caption.weight(.semibold))
+                .font(.sans(.caption, .semibold))
                 .foregroundStyle(.secondary)
             ForEach(Array(hints.enumerated()), id: \.offset) { _, hint in
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(hint.es).font(.system(.body, design: .serif).weight(.semibold))
-                    Text(hint.fr).font(.caption).foregroundStyle(.secondary)
+                    Text(hint.es).font(.serif(.body))
+                    Text(hint.fr).font(.sans(.caption)).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 12))
+                .marginNote()
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 20)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("conversation-hints")
     }
 
     private func hint(_ text: String) -> some View {
         Text(text)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .font(.sans(.caption))
+            .foregroundStyle(StudyStyle.secondary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 20)
     }
 
     /// Le profil envoyé au partenaire : la faute qui revient, les mots à reprendre.
@@ -508,5 +589,19 @@ struct ConversationView: View {
         StudyTime.record(unrecorded, as: .conversation, in: context)
         unrecorded = 0
         try? context.save()
+    }
+}
+
+/// L'en-tête de séance, sauf quand la conversation est posée dans un écran qui l'a déjà.
+private struct ConversationChrome: ViewModifier {
+    let title: String
+    let embedded: Bool
+
+    func body(content: Content) -> some View {
+        if embedded {
+            content.navigationTitle(title)
+        } else {
+            content.sessionChrome(title)
+        }
     }
 }
