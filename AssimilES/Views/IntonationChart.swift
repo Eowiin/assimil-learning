@@ -64,7 +64,7 @@ struct IntonationChart: View {
                 legend(color: .orange, label: "Toi")
                 Spacer()
                 Text("demi-tons")
-                    .font(.caption2)
+                    .font(.sans(.caption2))
                     .foregroundStyle(.tertiary)
             }
         }
@@ -76,7 +76,7 @@ struct IntonationChart: View {
                 .fill(color)
                 .frame(width: 14, height: 2.5)
             Text(label)
-                .font(.caption)
+                .font(.sans(.caption))
                 .foregroundStyle(.secondary)
         }
     }

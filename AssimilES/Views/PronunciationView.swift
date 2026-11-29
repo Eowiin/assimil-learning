@@ -55,16 +55,14 @@ struct PronunciationView: View {
             } else {
                 VStack(spacing: 0) {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 20) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                progress
-                                focusLine
-                            }
-                            sentenceCard
-                            feedback
+                        VStack(alignment: .leading, spacing: 24) {
+                            header
+                            sentence
+                            analysis
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 20)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 28)
+                        .padding(.bottom, 20)
                     }
                     controls
                 }
@@ -73,9 +71,8 @@ struct PronunciationView: View {
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StudyStyle.paper)
-        .navigationTitle("Prononciation")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.hidden, for: .tabBar)
+        .sessionChrome("Prononciation", step: session.phase == .finished || session.sentences.isEmpty ? nil
+                       : (min(session.index + 1, session.sentences.count), session.sentences.count))
         .toolbar {
             if session.phase == .finished {
                 ToolbarItem(placement: .confirmationAction) {
@@ -105,23 +102,23 @@ struct PronunciationView: View {
 
     // MARK: - La phrase
 
-    private var progress: some View {
-        Text("Phrase \(session.index + 1) sur \(session.sentences.count)")
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .accessibilityIdentifier("pronunciation-progress")
-    }
-
-    /// Pourquoi ces phrases-là : le son le plus raté ces derniers temps (décision 3
-    /// de `docs/module-profil.md`). Rien quand la séance n'est pas ciblée.
-    @ViewBuilder
-    private var focusLine: some View {
-        if let text = Self.focusText(focus) {
-            Text(text)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("pronunciation-focus")
+    /// « Phrase 2 sur 5 », et pourquoi ces phrases-là, en petit au-dessus de la phrase.
+    private var header: some View {
+        VStack(spacing: 4) {
+            Text("Phrase \(session.index + 1) sur \(session.sentences.count)")
+                .font(.sans(.caption, .semibold))
+                .tracking(0.6)
+                .foregroundStyle(StudyStyle.secondary)
+                .accessibilityIdentifier("pronunciation-progress")
+            if let text = Self.focusText(focus) {
+                Text(text)
+                    .font(.sans(.caption))
+                    .foregroundStyle(StudyStyle.secondary)
+                    .accessibilityIdentifier("pronunciation-focus")
+            }
         }
+        .frame(maxWidth: .infinity)
+        .multilineTextAlignment(.center)
     }
 
     static func focusText(_ focus: [SpanishTarget]) -> String? {
@@ -131,204 +128,261 @@ struct PronunciationView: View {
         return "Aujourd'hui : surtout \(list)"
     }
 
-    private var sentenceCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            WordFlow(spacing: 6, lineSpacing: 8) {
+    /// La phrase en Fraunces, centrée. Une fois jugée, les mots qui portent un son
+    /// travaillé sont soulignés : sauge s'il est passé, ocre pour un indice, terracotta
+    /// pour une faute. On touche un mot à reprendre pour son analyse.
+    private var sentence: some View {
+        VStack(spacing: 18) {
+            WordFlow(spacing: 8, lineSpacing: 10, centered: true) {
                 ForEach(session.words) { word in
                     wordButton(word)
                 }
             }
-            HStack(spacing: 10) {
-                playButton("Natif", systemImage: "speaker.wave.2.fill", active: session.playing == .native) {
-                    session.playNative()
-                }
-                .accessibilityIdentifier("pronunciation-native")
-                if session.result != nil {
-                    playButton("Ma prise", systemImage: "person.wave.2.fill", active: session.playing == .take) {
-                        session.playTake()
-                    }
-                    .accessibilityIdentifier("pronunciation-take")
-                }
+            if session.result != nil {
+                legend
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private enum Mastery { case none, mastered, refine, priority }
+
+    private func mastery(_ word: DisplayedWord) -> Mastery {
+        if word.isFault { return .priority }
+        if word.hasHint { return .refine }
+        let targets = word.judged?.phonemes.contains { PhonemeStats.target(of: $0.expected) != nil } ?? false
+        return targets ? .mastered : .none
+    }
+
+    private func color(_ mastery: Mastery) -> Color {
+        switch mastery {
+        case .priority: StudyStyle.accent
+        case .refine: StudyStyle.ochre
+        case .mastered: StudyStyle.sage
+        case .none: .clear
+        }
     }
 
     private func wordButton(_ word: DisplayedWord) -> some View {
-        let focused = session.focusWord?.id == word.id && (word.isFault || word.hasHint)
+        let level = mastery(word)
+        let selected = session.focusWord?.id == word.id && (word.isFault || word.hasHint)
         return Button {
             session.select(word)
         } label: {
-            wordText(word)
-                .font(.title2)
-                .padding(.horizontal, 3)
-                .padding(.vertical, 1)
-                .background(focused ? StudyStyle.yellow.opacity(0.35) : .clear,
-                            in: RoundedRectangle(cornerRadius: 6))
+            Text(word.text)
+                .font(selected ? .custom("Fraunces-SemiBold", size: 22, relativeTo: .title2)
+                               : .custom("Fraunces-Medium", size: 22, relativeTo: .title2))
+                .foregroundStyle(StudyStyle.ink)
+                .padding(.bottom, 3)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                        .fill(color(level))
+                        .frame(height: selected ? 3 : 2)
+                }
         }
         .buttonStyle(.plain)
-        // Pas `.disabled` : il griserait la phrase avant la première prise.
-        .allowsHitTesting(word.judged != nil)
-        .accessibilityLabel(word.isFault ? "\(word.text), à reprendre" : word.text)
+        // Seuls les mots à reprendre ont une analyse à ouvrir.
+        .allowsHitTesting(word.isFault || word.hasHint)
+        .accessibilityLabel(word.isFault ? "\(word.text), à reprendre" : word.hasHint ? "\(word.text), à affiner" : word.text)
         .accessibilityIdentifier(word.isFault ? "word-fault" : "word")
     }
 
-    /// Le mot, avec les lettres du son fautif en rouge et soulignées. Un indice est
-    /// seulement souligné en pointillé.
-    private func wordText(_ word: DisplayedWord) -> Text {
-        let phone = word.judged.flatMap { $0.phonemes.first(where: \.fault) ?? $0.phonemes.first(where: \.hint) }
-        guard let phone, word.isFault || word.hasHint else { return Text(word.text) }
-        let color: Color = word.isFault ? .red : .secondary
-        let pattern: Text.LineStyle.Pattern = word.isFault ? .solid : .dot
-        guard let range = SpanishSpelling.letters(of: phone, in: word) else {
-            return Text(word.text).foregroundStyle(word.isFault ? color : .primary).underline(pattern: pattern, color: color)
+    private var legend: some View {
+        HStack(spacing: 16) {
+            legendItem("Maîtrisé", StudyStyle.sage)
+            legendItem("À affiner", StudyStyle.ochre)
+            legendItem("À reprendre", StudyStyle.accent)
         }
-        return Text(word.text[..<range.lowerBound])
-            + Text(word.text[range]).bold().foregroundStyle(color).underline(pattern: pattern, color: color)
-            + Text(word.text[range.upperBound...])
+        .font(.sans(.caption2))
+        .foregroundStyle(StudyStyle.secondary)
+        .accessibilityElement(children: .combine)
     }
 
-    // MARK: - Le retour
+    private func legendItem(_ label: String, _ color: Color) -> some View {
+        HStack(spacing: 6) {
+            Capsule().fill(color).frame(width: 10, height: 2.5)
+            Text(label)
+        }
+    }
 
+    // MARK: - L'analyse
+
+    /// Sous un filet, comme la maquette : le mot, son écriture phonétique, le son en
+    /// cause, la correction et le conseil, et de quoi réécouter.
     @ViewBuilder
-    private var feedback: some View {
+    private var analysis: some View {
         switch session.phase {
         case .judging:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("J'écoute tes sons…").foregroundStyle(.secondary)
+                Text("J'écoute tes sons…").foregroundStyle(StudyStyle.secondary)
             }
+            .font(.sans(.subheadline))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 20)
+            .overlay(alignment: .top) { Hairline() }
         case .judged:
-            if let phone = session.focusPhone {
-                faultCard(phone)
-            } else {
-                Label("Bien ! Tous les sons sont passés.", systemImage: "checkmark.circle.fill")
-                    .font(.headline)
-                    .foregroundStyle(.green)
-                    .accessibilityIdentifier("pronunciation-good")
+            Group {
+                if let phone = session.focusPhone {
+                    phoneAnalysis(phone)
+                } else {
+                    Label("Bien ! Tous les sons sont passés.", systemImage: "checkmark.circle.fill")
+                        .font(.sans(.headline))
+                        .foregroundStyle(StudyStyle.sage)
+                        .accessibilityIdentifier("pronunciation-good")
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 20)
+            .overlay(alignment: .top) { Hairline() }
         case .failed(let reason):
             Text(reason)
-                .font(.subheadline)
-                .foregroundStyle(.red)
+                .font(.sans(.subheadline))
+                .foregroundStyle(StudyStyle.accent)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 20)
+                .overlay(alignment: .top) { Hairline() }
         default:
             EmptyView()
         }
     }
 
-    private func faultCard(_ phone: JudgedPhone) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let word = session.focusWord {
-                Text(word.text.trimmingCharacters(in: .punctuationCharacters))
-                    .font(.headline)
+    private func phoneAnalysis(_ phone: JudgedPhone) -> some View {
+        let tint = phone.fault ? StudyStyle.accent : StudyStyle.ochre
+        let word = session.focusWord
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                if let word {
+                    Text(word.text.trimmingCharacters(in: .punctuationCharacters))
+                        .font(.custom("Fraunces-SemiBold", size: 21, relativeTo: .title2))
+                }
+                if let ipa = word?.judged.map({ "/" + $0.phonemes.map(\.expected).joined() + "/" }) {
+                    Text(ipa)
+                        .font(.mono(.subheadline, .medium))
+                        .foregroundStyle(tint)
+                }
+                Spacer(minLength: 0)
+                if let heard = phone.heard {
+                    Text("/\(phone.expected)/ → /\(heard == "∅" ? "–" : heard)/")
+                        .font(.mono(.caption, .semibold))
+                        .foregroundStyle(tint)
+                        .accessibilityLabel("entendu \(heard == "∅" ? "rien" : heard) au lieu de \(phone.expected)")
+                }
             }
+            Text(SpanishSounds.label(phone.expected).capitalizedFirst)
+                .font(.sans(.caption, .semibold))
+                .foregroundStyle(StudyStyle.secondary)
+                .padding(.top, 6)
+            PhoneWave(color: tint)
+                .frame(height: 28)
+                .padding(.vertical, 14)
             Text(SpanishSounds.correction(for: phone))
-                .font(.body.weight(.medium))
+                .font(.sans(.subheadline))
+                .lineSpacing(3)
                 .accessibilityIdentifier("pronunciation-correction")
             if let tip = phone.tip {
-                Label(tip, systemImage: "mouth")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                Text(tip)
+                    .font(.sans(.footnote))
+                    .foregroundStyle(StudyStyle.secondary)
+                    .marginNote()
+                    .padding(.top, 10)
             }
-            HStack(spacing: 10) {
-                if session.focusWord?.judged?.timeRange != nil {
-                    playButton("Mon mot", systemImage: "waveform", active: session.playing == .word) {
+            HStack(spacing: 16) {
+                if word?.judged?.timeRange != nil {
+                    textButton(session.playing == .word ? "Arrêter" : "Mon mot", active: session.playing == .word) {
                         session.playFocusWord()
                     }
                     .accessibilityIdentifier("pronunciation-word")
                 }
-                playButton("Natif", systemImage: "speaker.wave.2.fill", active: session.playing == .native) {
-                    session.playNative()
+                if session.result != nil {
+                    textButton(session.playing == .take ? "Arrêter" : "Ma prise", active: session.playing == .take) {
+                        session.playTake()
+                    }
+                    .accessibilityIdentifier("pronunciation-take")
                 }
             }
+            .padding(.top, 14)
             if session.words.filter(\.isFault).count > 1 {
-                Text("Touche un autre mot en rouge pour voir sa faute.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text("Touche un autre mot souligné en terracotta pour voir sa faute.")
+                    .font(.sans(.caption))
+                    .foregroundStyle(StudyStyle.secondary)
+                    .padding(.top, 10)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 18))
     }
 
-    private func playButton(_ title: String, systemImage: String, active: Bool,
-                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(active ? "Stop" : title, systemImage: active ? "stop.fill" : systemImage)
-                .font(.subheadline.weight(.semibold))
-        }
-        .buttonStyle(.bordered)
-        .tint(StudyStyle.accent)
+    private func textButton(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .font(.sans(.caption, .semibold))
+            .foregroundStyle(active ? StudyStyle.ink : StudyStyle.accent)
+            .buttonStyle(.plain)
     }
 
-    // MARK: - Le micro
+    // MARK: - Les actions
 
+    /// En bas, sous un filet : « Écouter » le natif et « Répéter » (le micro), puis la
+    /// phrase suivante une fois celle-ci passée.
     private var controls: some View {
-        VStack(spacing: 12) {
-            status
-            HStack(spacing: 24) {
-                if session.phase == .recording {
-                    Button("Annuler", systemImage: "xmark") { session.cancelRecording() }
-                        .labelStyle(.iconOnly)
-                        .font(.title3)
-                        .frame(width: 52, height: 52)
-                        .background(StudyStyle.surface, in: Circle())
-                        .accessibilityLabel("Annuler la prise")
-                } else {
-                    Color.clear.frame(width: 52, height: 52)
-                }
-                micButton
-                nextButton
-            }
-        }
-        .padding(.top, 12)
-        .padding(.bottom, 20)
-        .frame(maxWidth: .infinity)
-        .background(StudyStyle.paper)
-    }
-
-    private var micButton: some View {
         let recording = session.phase == .recording
         let busy = session.phase == .judging || isFailed
-        return Button {
-            Task { await session.toggleMic() }
-        } label: {
-            Image(systemName: recording ? "arrow.up" : session.result == nil ? "mic.fill" : "arrow.counterclockwise")
-                .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 84, height: 84)
-                .background(recording ? Color.red : StudyStyle.button, in: Circle())
-                .symbolEffect(.pulse, isActive: recording)
-                .contentTransition(.symbolEffect(.replace))
+        return VStack(spacing: 10) {
+            status
+            HStack(spacing: 10) {
+                if recording {
+                    Button { session.cancelRecording() } label: {
+                        Label("Annuler", systemImage: "xmark")
+                    }
+                    .buttonStyle(StudySecondaryButtonStyle(fullWidth: true))
+                    .tint(StudyStyle.ink)
+                    .accessibilityLabel("Annuler la prise")
+                } else {
+                    Button { session.playNative() } label: {
+                        Label(session.playing == .native ? "Arrêter" : "Écouter",
+                              systemImage: session.playing == .native ? "stop.fill" : "speaker.wave.2")
+                    }
+                    .buttonStyle(StudySecondaryButtonStyle(fullWidth: true))
+                    .tint(StudyStyle.ink)
+                    .accessibilityIdentifier("pronunciation-native")
+                }
+                Button {
+                    Task { await session.toggleMic() }
+                } label: {
+                    Label(recording ? "Envoyer" : session.result == nil ? "Lire" : "Répéter",
+                          systemImage: recording ? "arrow.up" : "mic.fill")
+                }
+                .buttonStyle(StudyPrimaryButtonStyle())
+                .disabled(busy)
+                .sensoryFeedback(.start, trigger: recording)
+                .accessibilityLabel(recording ? "Envoyer" : session.result == nil ? "Lire la phrase" : "Réessayer")
+                .accessibilityIdentifier("pronunciation-mic")
+            }
+            nextButton
         }
-        .buttonStyle(.plain)
-        .disabled(busy)
-        .opacity(busy ? 0.4 : 1)
-        .sensoryFeedback(.start, trigger: recording)
-        .accessibilityLabel(recording ? "Envoyer" : session.result == nil ? "Lire la phrase" : "Réessayer")
-        .accessibilityIdentifier("pronunciation-mic")
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        .background(StudyStyle.canvas)
+        .overlay(alignment: .top) { Hairline() }
     }
 
-    /// « Suivante » une fois la phrase passée ; « Passer » quand le serveur échoue.
+    /// « Phrase suivante » une fois la phrase passée ; « Passer » quand le serveur échoue.
     @ViewBuilder
     private var nextButton: some View {
         if session.canAdvance || isFailed {
             Button {
                 withAnimation { session.next() }
             } label: {
-                Image(systemName: session.isLast ? "checkmark" : "chevron.right")
-                    .font(.title3.weight(.semibold))
-                    .frame(width: 52, height: 52)
-                    .background(StudyStyle.surface, in: Circle())
+                HStack(spacing: 6) {
+                    Text(isFailed ? "Passer" : session.isLast ? "Terminer" : "Phrase suivante")
+                    Image(systemName: session.isLast ? "checkmark" : "arrow.right")
+                }
+                .font(.sans(.subheadline, .semibold))
+                .foregroundStyle(StudyStyle.accent)
+                .frame(minHeight: 36)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isFailed ? "Passer" : session.isLast ? "Terminer" : "Phrase suivante")
             .accessibilityIdentifier("pronunciation-next")
-        } else {
-            Color.clear.frame(width: 52, height: 52)
         }
     }
 
@@ -341,12 +395,15 @@ struct PronunciationView: View {
     private var status: some View {
         switch session.phase {
         case .ready:
-            hint("Écoute le natif, puis touche le micro et lis")
+            hint("Écoute le natif, puis touche Lire et lis la phrase")
         case .recording:
-            hint("Je t'écoute… touche pour envoyer")
+            VStack(spacing: 6) {
+                VoiceWaves(live: true).frame(width: 176, height: 24)
+                hint("Je t'écoute… touche Envoyer")
+            }
         case .judged:
             if session.canAdvance {
-                hint(session.result?.hasFault == true ? "Réessaie, ou passe à la suite" : "Phrase suivante →")
+                hint(session.result?.hasFault == true ? "Réessaie, ou passe à la suite" : "Phrase passée")
             } else {
                 hint("Réessaie la phrase en visant ce son")
             }
@@ -356,7 +413,8 @@ struct PronunciationView: View {
             Button("Renvoyer la prise", systemImage: "arrow.clockwise") {
                 Task { await session.retry() }
             }
-            .buttonStyle(.bordered)
+            .font(.sans(.caption, .semibold))
+            .foregroundStyle(StudyStyle.accent)
             .accessibilityIdentifier("pronunciation-retry")
         case .judging, .finished:
             hint(" ")
@@ -365,46 +423,50 @@ struct PronunciationView: View {
 
     private func hint(_ text: String) -> some View {
         Text(text)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .font(.sans(.caption))
+            .foregroundStyle(StudyStyle.secondary)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 20)
     }
 
     // MARK: - Le bilan
 
     private var summary: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 48))
-                .foregroundStyle(StudyStyle.accent)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(session.sentences.isEmpty ? "Rien à travailler" : "Séance finie")
+                .font(.custom("Fraunces-SemiBold", size: 26, relativeTo: .title))
             if session.sentences.isEmpty {
                 Text("Aucune phrase à travailler pour l'instant.")
-                    .font(.headline)
+                    .font(.sans(.subheadline))
+                    .foregroundStyle(StudyStyle.secondary)
+                    .padding(.top, 6)
             } else if session.summary.isEmpty {
                 Text("Aucune faute sur la séance. ¡Muy bien!")
-                    .font(.headline)
+                    .font(.sans(.subheadline))
+                    .foregroundStyle(StudyStyle.secondary)
+                    .padding(.top, 6)
                     .accessibilityIdentifier("pronunciation-summary")
             } else {
-                Text("Les sons à reprendre")
-                    .font(.headline)
+                SectionCaption("Les sons à reprendre")
+                    .padding(.top, 24)
+                    .padding(.bottom, 4)
                     .accessibilityIdentifier("pronunciation-summary")
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(session.summary, id: \.symbol) { item in
-                        HStack {
-                            Text(SpanishSounds.label(item.symbol).capitalizedFirst)
-                            Spacer()
-                            Text(item.count == 1 ? "1 fois" : "\(item.count) fois")
-                                .foregroundStyle(.secondary)
-                        }
+                ForEach(Array(session.summary.enumerated()), id: \.element.symbol) { offset, item in
+                    if offset > 0 { Hairline() }
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(SpanishSounds.label(item.symbol).capitalizedFirst)
+                            .font(.sans(.subheadline, .semibold))
+                        Spacer()
+                        Text(item.count == 1 ? "1 fois" : "\(item.count) fois")
+                            .font(.mono(.caption))
+                            .foregroundStyle(StudyStyle.secondary)
                     }
+                    .padding(.vertical, 14)
                 }
-                .padding(16)
-                .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 18))
             }
+            Spacer(minLength: 0)
         }
         .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     // MARK: - Temps d'étude
@@ -423,7 +485,7 @@ struct PronunciationView: View {
     }
 }
 
-private extension String {
+extension String {
     /// « le r roulé » → « Le r roulé ».
     var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
@@ -432,10 +494,12 @@ private extension String {
 struct WordFlow: Layout {
     var spacing: CGFloat = 6
     var lineSpacing: CGFloat = 8
+    /// Chaque ligne centrée, comme la phrase de la maquette.
+    var centered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
-        let width = rows.map(\.width).max() ?? 0
+        let width = centered ? (proposal.width ?? rows.map(\.width).max() ?? 0) : (rows.map(\.width).max() ?? 0)
         let height = rows.map(\.height).reduce(0, +) + lineSpacing * CGFloat(max(0, rows.count - 1))
         return CGSize(width: width, height: height)
     }
@@ -443,7 +507,7 @@ struct WordFlow: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
         for row in arrange(width: bounds.width, subviews: subviews) {
-            var x = bounds.minX
+            var x = centered ? bounds.minX + max(0, (bounds.width - row.width) / 2) : bounds.minX
             for index in row.indices {
                 let size = subviews[index].sizeThatFits(.unspecified)
                 subviews[index].place(at: CGPoint(x: x, y: y + (row.height - size.height) / 2),
@@ -511,5 +575,24 @@ struct PronunciationEntry: View {
                     sentences = picked
                 }
         }
+    }
+}
+
+/// La forme d'onde de la maquette sous le mot analysé : dix-neuf barres, le milieu plus
+/// marqué. Un repère visuel, pas une mesure.
+struct PhoneWave: View {
+    let color: Color
+    private static let heights: [CGFloat] = [6, 14, 22, 10, 26, 18, 28, 12, 24, 16, 26, 19, 10, 24, 17, 11, 20, 13, 7]
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 0) {
+            ForEach(Array(Self.heights.enumerated()), id: \.offset) { index, height in
+                Capsule()
+                    .fill(color.opacity(index >= 4 && index <= 11 ? 0.95 : 0.32))
+                    .frame(width: 4.5, height: height)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

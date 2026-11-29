@@ -52,11 +52,9 @@ struct VocabReviewView: View {
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StudyStyle.paper)
-        .navigationTitle("Vocabulaire")
-        .navigationBarTitleDisplayMode(.inline)
         // Comme pendant une séance : les notes sont au pouce, la barre d'onglets
         // les serrerait.
-        .toolbar(.hidden, for: .tabBar)
+        .sessionChrome("Vocabulaire")
         .toolbar { toolbar }
         .onAppear(perform: start)
         .onDisappear {
@@ -78,16 +76,16 @@ struct VocabReviewView: View {
             ScrollView {
                 VStack(spacing: 22) {
                     Text(recall ? "En espagnol ?" : "Que veut dire… ?")
-                        .font(.subheadline)
+                        .font(.sans(.subheadline))
                         .foregroundStyle(.secondary)
                         .padding(.top, 28)
                     Text(recall ? (word.translation ?? word.lemma) : word.lemma)
-                        .font(.system(.largeTitle, design: .serif).weight(.semibold))
+                        .font(.serif(.largeTitle))
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("vocab-front")
                     if case .new = entry {
                         Text("Nouveau")
-                            .font(.caption.weight(.semibold))
+                            .font(.sans(.caption, .semibold))
                             .padding(.horizontal, 10).padding(.vertical, 4)
                             .background(StudyStyle.surface, in: Capsule())
                     }
@@ -113,17 +111,17 @@ struct VocabReviewView: View {
             ScrollView {
                 VStack(spacing: 22) {
                     Text("Que veut dire… ?")
-                        .font(.subheadline)
+                        .font(.sans(.subheadline))
                         .foregroundStyle(.secondary)
                         .padding(.top, 28)
                     Text(AbsorptionBlockContent.highlighted(word.sentence, forms: [word.form ?? word.lemma]))
-                        .font(.system(.title, design: .serif))
+                        .font(.serif())
                         .multilineTextAlignment(.center)
                         .accessibilityIdentifier("vocab-front")
                     VoiceButton(text: word.sentence, player: voicePlayer) { player.pause() }
                     if case .new = entry {
                         Text(word.searched ? "Nouveau · mot cherché" : "Nouveau · texte du jour")
-                            .font(.caption.weight(.semibold))
+                            .font(.sans(.caption, .semibold))
                             .padding(.horizontal, 10).padding(.vertical, 4)
                             .background(StudyStyle.surface, in: Capsule())
                     }
@@ -131,12 +129,12 @@ struct VocabReviewView: View {
                         Divider().padding(.horizontal, 40)
                         VStack(spacing: 10) {
                             Text(word.translation)
-                                .font(.title3)
+                                .font(.serif(.title3))
                                 .multilineTextAlignment(.center)
                                 .accessibilityIdentifier("vocab-back")
                             if let form = word.form, form != word.lemma {
                                 Text("\(form) → \(word.lemma)")
-                                    .font(.callout)
+                                    .font(.sans(.callout))
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -155,13 +153,13 @@ struct VocabReviewView: View {
     private func answer(_ word: Vocabulary.Word, recall: Bool) -> some View {
         VStack(spacing: 14) {
             Text(recall ? word.lemma : (word.translation ?? "—"))
-                .font(.title.weight(.medium))
+                .font(.serif(.title, .medium))
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("vocab-back")
             let others = word.forms.filter { $0 != word.lemma }
             if !others.isEmpty {
                 Text(others.prefix(6).joined(separator: " · "))
-                    .font(.callout)
+                    .font(.sans(.callout))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
@@ -186,18 +184,18 @@ struct VocabReviewView: View {
         let (occurrence, line) = example
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(line.es).font(.body)
+                Text(line.es).font(.sans())
                 // Le français du livre s'il existe (leçons 1 à 5), sinon la traduction
                 // automatique, dite comme telle : c'est la phrase qui donne le sens.
                 if let fr = line.fr, !fr.isEmpty {
-                    Text(fr).font(.callout).foregroundStyle(.secondary)
+                    Text(fr).font(.sans(.callout)).foregroundStyle(.secondary)
                 } else if let fr = vocabulary.sentenceTranslation(occurrence.item) {
-                    Text(fr).font(.callout).foregroundStyle(.secondary)
+                    Text(fr).font(.sans(.callout)).foregroundStyle(.secondary)
                         .accessibilityIdentifier("vocab-example-fr")
-                    Text("Traduction automatique").font(.caption2).foregroundStyle(.tertiary)
+                    Text("Traduction automatique").font(.sans(.caption2)).foregroundStyle(.tertiary)
                 }
                 Text("Leçon \(occurrence.lesson)\(occurrence.isExercise ? ", exercice" : "")")
-                    .font(.caption)
+                    .font(.sans(.caption))
                     .foregroundStyle(.tertiary)
             }
             Spacer(minLength: 0)
@@ -209,8 +207,9 @@ struct VocabReviewView: View {
             .accessibilityLabel("Écouter la phrase")
             .accessibilityIdentifier("vocab-play")
         }
-        .padding(14)
-        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 16))
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { Hairline() }
+        .overlay(alignment: .bottom) { Hairline() }
     }
 
     @ViewBuilder
@@ -221,15 +220,15 @@ struct VocabReviewView: View {
                 ForEach(FSRS.Rating.allCases, id: \.self) { rating in
                     Button { grade(entry, rating) } label: {
                         VStack(spacing: 2) {
-                            Text(Self.label(rating)).font(.subheadline.weight(.semibold))
+                            Text(Self.label(rating)).font(.sans(.subheadline, .semibold))
                             if let date = preview[rating] {
                                 Text(Self.delay(from: DayClock.systemNow(), to: date))
-                                    .font(.caption2).monospacedDigit()
+                                    .font(.sans(.caption2)).monospacedDigit()
                             }
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(StudySecondaryButtonStyle(compact: true))
                     .tint(rating == .again ? .orange : StudyStyle.accent)
                     .accessibilityIdentifier("vocab-rate-\(rating.rawValue)")
                 }
