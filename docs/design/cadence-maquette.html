@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadence — Direction Artistique & Spec iOS</title>
+
+  <!-- Tailwind CSS pour la mise en page responsive et les utilitaires -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Polices Google Fonts : Fraunces (Display/Titres), DM Sans (UI/Corps), JetBrains Mono (API/Tokens) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       1. TOKENS CADENCE (LIGHT & DARK) & VARIABLES DU STUDIO
+       ========================================================================= */
+    :root {
+      /* Tokens Cadence — Mode Clair */
+      --cad-bg-canvas: #FAF6F0;
+      --cad-bg-surface: #F2EAE0;
+      --cad-hero-start: #C85A3A;
+      --cad-hero-end: #B0482B;
+      --cad-hero-ink: #FFF9F4;
+      --cad-hero-muted: rgba(255, 249, 244, 0.80);
+      --cad-hero-wave: rgba(255, 246, 238, 0.16);
+      --cad-text-primary: #1F1A17;
+      --cad-text-secondary: #6E635B;
+      --cad-border-hairline: #E6DDD3;
+      --cad-status-sage: #4A7C59;
+      --cad-status-ochre: #D48A29;
+      --cad-accent: #C85A3A;
+      --cad-accent-ink: #FFF9F4;
+      --cad-pill-bg: #FAF6F0;
+      --cad-pill-ink: #9E3D22;
+      --cad-tab-bg: rgba(250, 246, 240, 0.92);
+
+      /* Tokens de l'enveloppe Studio */
+      --studio-bg: #F4EFE8;
+      --studio-panel: #FAF6F0;
+      --studio-surface: #EFE7DC;
+      --studio-ink: #1F1A17;
+      --studio-muted: #6E635B;
+      --studio-border: #E2D8CC;
+
+      /* Typographie */
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    body.dark-mode {
+      /* Tokens Cadence — Mode Sombre */
+      --cad-bg-canvas: #161311;
+      --cad-bg-surface: #211C19;
+      --cad-hero-start: #8F3B24;
+      --cad-hero-end: #6E2B19;
+      --cad-hero-ink: #F8F1E9;
+      --cad-hero-muted: rgba(248, 241, 233, 0.76);
+      --cad-hero-wave: rgba(248, 230, 214, 0.14);
+      --cad-text-primary: #F4EDE4;
+      --cad-text-secondary: #A3968B;
+      --cad-border-hairline: #2F2823;
+      --cad-status-sage: #6BA37C;
+      --cad-status-ochre: #E5A145;
+      --cad-accent: #D96B49;
+      --cad-accent-ink: #161311;
+      --cad-pill-bg: #F4EDE4;
+      --cad-pill-ink: #5A2213;
+      --cad-tab-bg: rgba(22, 19, 17, 0.92);
+
+      /* Enveloppe Studio Sombre */
+      --studio-bg: #100E0C;
+      --studio-panel: #181412;
+      --studio-surface: #221D19;
+      --studio-ink: #F4EDE4;
+      --studio-muted: #A3968B;
+      --studio-border: #2E2722;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background-color: var(--studio-bg);
+      color: var(--studio-ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .font-display { font-family: var(--font-display); }
+    .font-body { font-family: var(--font-body); }
+    .font-mono-code { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* =========================================================================
+       2. CADRE IPHONE RÉALISTE & ÉPURÉ
+       ========================================================================= */
+    .iphone-shell {
+      position: relative;
+      width: 100%;
+      max-width: 382px;
+      border-radius: 52px;
+      padding: 10px;
+      background: linear-gradient(145deg, #2B2623, #141210);
+      box-shadow:
+        0 28px 60px -20px rgba(20, 14, 10, 0.36),
+        0 0 0 1px rgba(255, 255, 255, 0.11) inset,
+        0 0 0 1.5px #0E0C0B;
+    }
+
+    body.dark-mode .iphone-shell {
+      box-shadow:
+        0 32px 68px -18px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(255, 255, 255, 0.10) inset,
+        0 0 0 1.5px #070606;
+    }
+
+    /* Boutons matériels latéraux discrets */
+    .iphone-shell::before {
+      content: "";
+      position: absolute;
+      left: -2.5px;
+      top: 126px;
+      width: 2.5px;
+      height: 26px;
+      background: #332D29;
+      border-radius: 2px 0 0 2px;
+      box-shadow: 0 42px 0 #332D29, 0 84px 0 #332D29;
+    }
+
+    .iphone-shell::after {
+      content: "";
+      position: absolute;
+      right: -2.5px;
+      top: 164px;
+      width: 2.5px;
+      height: 62px;
+      background: #332D29;
+      border-radius: 0 2px 2px 0;
+    }
+
+    .iphone-screen {
+      position: relative;
+      width: 100%;
+      height: 760px;
+      border-radius: 42px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--cad-bg-canvas);
+      color: var(--cad-text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    @media (max-width: 440px) {
+      .iphone-screen { height: 700px; }
+    }
+
+    /* Barre de statut iOS flottante (monte sur le hero plein bord) */
+    .ios-statusbar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      height: 48px;
+      padding: 13px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .ios-island {
+      width: 92px;
+      height: 25px;
+      border-radius: 999px;
+      background: #000000;
+    }
+
+    .screen-scroll {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      scroll-behavior: smooth;
+    }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+
+    /* Animation des ondes vocales */
+    @keyframes voiceWave {
+      0%, 100% { transform: scaleY(0.28); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-bar-live {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: voiceWave 0.68s ease-in-out infinite;
+    }
+
+    /* Toast de confirmation */
+    #toast-msg {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate(-50%, 12px);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast-msg.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- =========================================================================
+       1. EN-TÊTE MINIMALISTE DU STUDIO
+       ========================================================================= -->
+  <header class="sticky top-0 z-40 backdrop-blur-md transition-colors"
+    style="background-color: color-mix(in srgb, var(--studio-panel) 90%, transparent); border-bottom: 1px solid var(--studio-border);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Identité & Titre -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-display font-semibold text-base"
+          style="background: linear-gradient(145deg, var(--cad-hero-start), var(--cad-hero-end)); color: var(--cad-hero-ink);">
+          C
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-display font-semibold text-base sm:text-lg tracking-tight leading-tight truncate">
+            Cadence — Direction Artistique &amp; Spec iOS
+          </h1>
+          <p class="text-xs truncate" style="color: var(--studio-muted);">
+            Espagnol péninsulaire (FR → ES) · Zéro card-itis · Handoff SwiftUI
+          </p>
+        </div>
+      </div>
+
+      <!-- Actions : Bascule Clair/Sombre + Copier la spec Markdown -->
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <button id="theme-toggle-btn" onclick="toggleTheme()"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors"
+          style="background-color: var(--studio-surface); border: 1px solid var(--studio-border); color: var(--studio-ink);"
+          aria-label="Basculer entre le mode clair et le mode sombre">
+          <span id="theme-dot" class="w-2.5 h-2.5 rounded-full" style="background-color: var(--cad-hero-start);"></span>
+          <span id="theme-label">Mode Clair</span>
+        </button>
+
+        <button id="copy-spec-btn" onclick="copyClaudeSpec()"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all active:scale-[0.98]"
+          style="background-color: var(--cad-accent); color: var(--cad-accent-ink);">
+          <svg id="copy-spec-icon" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2m-6 12h8a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2Z" />
+          </svg>
+          <span id="copy-spec-label">Copier la spec pour Claude (Markdown)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       2. CONTENU PRINCIPAL EN 2 COLONNES (PROTOTYPE IPHONE + DESIGN SYSTEM)
+       ========================================================================= -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-12 items-start">
+
+      <!-- =====================================================================
+           COLONNE GAUCHE : PROTOTYPE INTERACTIF IPHONE (CADENCE UNIQUEMENT)
+           ===================================================================== -->
+      <section class="lg:col-span-5 flex flex-col items-center lg:sticky lg:top-24">
+        <!-- Sélecteur rapide d'écran au-dessus de l'iPhone -->
+        <div class="w-full max-w-[382px] mb-4">
+          <div class="flex items-center justify-between mb-2 px-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--studio-muted);">
+              Prototype interactif
+            </span>
+            <span id="screen-kind-badge" class="font-mono-code text-[11px]" style="color: var(--cad-accent);">
+              Onglet principal
+            </span>
+          </div>
+
+          <div class="p-1.5 rounded-2xl flex flex-wrap gap-1"
+            style="background-color: var(--studio-surface); border: 1px solid var(--studio-border);"
+            role="tablist" aria-label="Navigation rapide du prototype">
+            <button data-scr="aujourdhui" onclick="setScreen('aujourdhui')" class="quick-scr-btn flex-1 min-w-[78px] px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors">Aujourd'hui</button>
+            <button data-scr="parcours" onclick="setScreen('parcours')" class="quick-scr-btn flex-1 min-w-[70px] px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors">Parcours</button>
+            <button data-scr="revision" onclick="setScreen('revision')" class="quick-scr-btn flex-1 min-w-[70px] px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors">Révision</button>
+            <button data-scr="progres" onclick="setScreen('progres')" class="quick-scr-btn flex-1 min-w-[66px] px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors">Progrès</button>
+            <div class="w-full h-px my-0.5" style="background-color: var(--studio-border);"></div>
+            <button data-scr="dialogue" onclick="setScreen('dialogue')" class="quick-scr-btn flex-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors">Session · Dialogue oral</button>
+            <button data-scr="prononciation" onclick="setScreen('prononciation')" class="quick-scr-btn flex-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors">Session · Prononciation</button>
+          </div>
+        </div>
+
+        <!-- Cadre iPhone -->
+        <div class="iphone-shell">
+          <div id="iphone-screen" class="iphone-screen">
+            <!-- Injecté dynamiquement par renderPhone() -->
+          </div>
+        </div>
+
+        <p class="text-xs text-center mt-4 max-w-[340px]" style="color: var(--studio-muted);">
+          Cliquez directement dans l'iPhone : lignes du programme, frise, barres de progression, traductions, micro et mots phonétiques.
+        </p>
+      </section>
+
+      <!-- =====================================================================
+           COLONNE DROITE : FICHE DESIGN SYSTEM "CADENCE" (HANDOFF CLAUDE)
+           ===================================================================== -->
+      <section class="lg:col-span-7 flex flex-col gap-9">
+
+        <!-- A. PRINCIPES CLÉS -->
+        <div class="pb-8" style="border-bottom: 1px solid var(--studio-border);">
+          <p class="font-mono-code text-[11px] uppercase tracking-widest mb-2" style="color: var(--cad-accent);">
+            01 · Philosophie &amp; Règles d'interface
+          </p>
+          <h2 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight">
+            Un compagnon éditorial, chaleureux et silencieux
+          </h2>
+          <p class="text-sm leading-relaxed mt-2.5 max-w-2xl" style="color: var(--studio-muted);">
+            Cadence adopte les codes du papier chaud et de l'édition soignée pour un apprentissage adulte quotidien. Zéro gamification enfantine, zéro effet « IA » (pas de néon, pas de glassmorphism gratuit, pas d'icônes d'étincelles).
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 mt-6">
+            <div class="pt-3.5" style="border-top: 1px solid var(--studio-border);">
+              <div class="text-sm font-semibold">Zéro card-itis</div>
+              <p class="text-xs leading-relaxed mt-1" style="color: var(--studio-muted);">
+                Aucune boîte encadrée répétée. Les listes, frises et graphiques reposent directement sur <span class="font-mono-code">bg.canvas</span>, séparés par des filets 1px (<span class="font-mono-code">border.hairline</span>).
+              </p>
+            </div>
+            <div class="pt-3.5" style="border-top: 1px solid var(--studio-border);">
+              <div class="text-sm font-semibold">Hero organique plein bord</div>
+              <p class="text-xs leading-relaxed mt-1" style="color: var(--studio-muted);">
+                L'en-tête terracotta monte jusque sous la barre de statut iOS (<span class="font-mono-code">.ignoresSafeArea(edges: .top)</span>), animé d'ondes acoustiques discrètes et clos par une courbe douce.
+              </p>
+            </div>
+            <div class="pt-3.5" style="border-top: 1px solid var(--studio-border);">
+              <div class="text-sm font-semibold">Hiérarchie typographique éditoriale</div>
+              <p class="text-xs leading-relaxed mt-1" style="color: var(--studio-muted);">
+                Contraste maîtrisé entre le serif chaleureux <strong>Fraunces</strong> (titres et phrases cibles), <strong>DM Sans</strong> (UI lisible) et <strong>JetBrains Mono</strong> (API phonétique &amp; métriques).
+              </p>
+            </div>
+            <div class="pt-3.5" style="border-top: 1px solid var(--studio-border);">
+              <div class="text-sm font-semibold">Navigation 4 onglets + sessions modales</div>
+              <p class="text-xs leading-relaxed mt-1" style="color: var(--studio-muted);">
+                Tab bar native limitée à 4 destinations stables. Le Dialogue oral et la Prononciation s'ouvrent en <span class="font-mono-code">.fullScreenCover</span> sans tab bar, avec bouton <span class="font-mono-code">✕ Quitter</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- B. PALETTE DE COULEURS INTERACTIVE (LIGHT & DARK CÔTE À CÔTE) -->
+        <div class="pb-8" style="border-bottom: 1px solid var(--studio-border);">
+          <div class="flex flex-wrap items-end justify-between gap-2 mb-5">
+            <div>
+              <p class="font-mono-code text-[11px] uppercase tracking-widest mb-1.5" style="color: var(--cad-accent);">
+                02 · Tokens de couleurs (Clair &amp; Sombre)
+              </p>
+              <h2 class="font-display text-2xl font-semibold tracking-tight">
+                Palette sémantique SwiftUI
+              </h2>
+            </div>
+            <span class="text-xs" style="color: var(--studio-muted);">
+              Cliquez sur un code HEX pour le copier
+            </span>
+          </div>
+
+          <div id="palette-table" class="divide-y" style="border-top: 1px solid var(--studio-border); border-bottom: 1px solid var(--studio-border); --tw-divide-opacity: 1;">
+            <!-- Généré en JS pour rester 100 % synchronisé avec la spec Markdown -->
+          </div>
+        </div>
+
+        <!-- C. ÉCHELLE TYPOGRAPHIQUE -->
+        <div class="pb-8" style="border-bottom: 1px solid var(--studio-border);">
+          <p class="font-mono-code text-[11px] uppercase tracking-widest mb-1.5" style="color: var(--cad-accent);">
+            03 · Échelle typographique
+          </p>
+          <h2 class="font-display text-2xl font-semibold tracking-tight mb-5">
+            Fraunces · DM Sans · JetBrains Mono
+          </h2>
+
+          <div class="divide-y" style="border-top: 1px solid var(--studio-border); border-bottom: 1px solid var(--studio-border);">
+            <!-- Display -->
+            <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2" style="border-color: var(--studio-border);">
+              <div class="min-w-0">
+                <div class="font-display text-[28px] font-semibold leading-tight tracking-tight">Session du jour</div>
+                <div class="text-xs mt-1" style="color: var(--studio-muted);">Titres de hero &amp; jalons principaux</div>
+              </div>
+              <div class="font-mono-code text-xs shrink-0" style="color: var(--studio-muted);">
+                Display · Fraunces SemiBold · 28pt / 1.15
+              </div>
+            </div>
+
+            <!-- Title -->
+            <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2" style="border-color: var(--studio-border);">
+              <div class="min-w-0">
+                <div class="font-display text-[22px] font-semibold leading-snug tracking-tight">Parcours A2 → B1</div>
+                <div class="text-xs mt-1" style="color: var(--studio-muted);">En-têtes d'écran &amp; phrase phonétique</div>
+              </div>
+              <div class="font-mono-code text-xs shrink-0" style="color: var(--studio-muted);">
+                Title · Fraunces SemiBold · 22pt / 1.25
+              </div>
+            </div>
+
+            <!-- Headline -->
+            <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2" style="border-color: var(--studio-border);">
+              <div class="min-w-0">
+                <div class="font-body text-[16px] font-semibold">Dialogue oral · En la farmacia</div>
+                <div class="text-xs mt-1" style="color: var(--studio-muted);">Titres de lignes de programme &amp; modules</div>
+              </div>
+              <div class="font-mono-code text-xs shrink-0" style="color: var(--studio-muted);">
+                Headline · DM Sans SemiBold · 16pt / 1.35
+              </div>
+            </div>
+
+            <!-- Body -->
+            <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2" style="border-color: var(--studio-border);">
+              <div class="min-w-0">
+                <div class="font-body text-[14.5px] leading-relaxed">Buenos días. ¿En qué puedo ayudarle hoy?</div>
+                <div class="text-xs mt-1" style="color: var(--studio-muted);">Répliques, conseils articulatoires et descriptions</div>
+              </div>
+              <div class="font-mono-code text-xs shrink-0" style="color: var(--studio-muted);">
+                Body · DM Sans Regular · 15pt / 1.50
+              </div>
+            </div>
+
+            <!-- Caption -->
+            <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2" style="border-color: var(--studio-border);">
+              <div class="min-w-0">
+                <div class="font-body text-[12px] font-medium uppercase tracking-wider" style="color: var(--studio-muted);">AU PROGRAMME · PALIER A2</div>
+                <div class="text-xs mt-1" style="color: var(--studio-muted);">Intertitres de section, durées &amp; labels tab bar (10pt)</div>
+              </div>
+              <div class="font-mono-code text-xs shrink-0" style="color: var(--studio-muted);">
+                Caption · DM Sans Medium · 12pt / +0.08em
+              </div>
+            </div>
+
+            <!-- Mono / IPA -->
+            <div class="py-4 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2" style="border-color: var(--studio-border);">
+              <div class="min-w-0">
+                <div class="font-mono-code text-[14px]" style="color: var(--cad-accent);">/θeɾˈβe.θa/ · /xaˈɾa.βe/ · /ˈpe.ro/</div>
+                <div class="text-xs mt-1" style="color: var(--studio-muted);">Transcription API, scores phonétiques et compteurs tabulaires</div>
+              </div>
+              <div class="font-mono-code text-xs shrink-0" style="color: var(--studio-muted);">
+                IPA / Metric · JetBrains Mono · 13pt
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- D. ARCHITECTURE DE NAVIGATION, GRILLE 8PT & COMPOSANTS -->
+        <div>
+          <p class="font-mono-code text-[11px] uppercase tracking-widest mb-1.5" style="color: var(--cad-accent);">
+            04 · Architecture, Grille 8pt &amp; Composants
+          </p>
+          <h2 class="font-display text-2xl font-semibold tracking-tight mb-5">
+            Structure de l'app SwiftUI
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Navigation -->
+            <div class="p-5 rounded-2xl" style="background-color: var(--studio-panel); border: 1px solid var(--studio-border);">
+              <div class="text-xs font-semibold uppercase tracking-wider mb-3" style="color: var(--studio-muted);">
+                Navigation (TabView + FullScreenCover)
+              </div>
+              <div class="space-y-3 text-xs">
+                <div>
+                  <div class="font-semibold mb-1.5">4 onglets natifs (TabView)</div>
+                  <div class="grid grid-cols-2 gap-1.5 font-mono-code text-[11px]">
+                    <span class="px-2.5 py-1.5 rounded-lg" style="background-color: var(--studio-surface);">1. Aujourd'hui</span>
+                    <span class="px-2.5 py-1.5 rounded-lg" style="background-color: var(--studio-surface);">2. Parcours</span>
+                    <span class="px-2.5 py-1.5 rounded-lg" style="background-color: var(--studio-surface);">3. Révision</span>
+                    <span class="px-2.5 py-1.5 rounded-lg" style="background-color: var(--studio-surface);">4. Progrès</span>
+                  </div>
+                </div>
+                <div class="pt-3" style="border-top: 1px solid var(--studio-border);">
+                  <div class="font-semibold mb-1.5">2 sessions plein écran (sans tab bar)</div>
+                  <div class="space-y-1.5 font-mono-code text-[11px]">
+                    <div class="px-2.5 py-1.5 rounded-lg flex justify-between" style="background-color: var(--studio-surface);">
+                      <span>DialogueOralView</span>
+                      <span style="color: var(--cad-accent);">✕ Quitter</span>
+                    </div>
+                    <div class="px-2.5 py-1.5 rounded-lg flex justify-between" style="background-color: var(--studio-surface);">
+                      <span>PrononciationView</span>
+                      <span style="color: var(--cad-accent);">✕ Quitter</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Espacements & Rayons -->
+            <div class="p-5 rounded-2xl" style="background-color: var(--studio-panel); border: 1px solid var(--studio-border);">
+              <div class="text-xs font-semibold uppercase tracking-wider mb-3" style="color: var(--studio-muted);">
+                Grille 8pt, Rayons &amp; Filets
+              </div>
+              <dl class="space-y-2.5 text-xs">
+                <div class="flex justify-between pb-2" style="border-bottom: 1px solid var(--studio-border);">
+                  <dt style="color: var(--studio-muted);">Marge horizontale écran</dt>
+                  <dd class="font-mono-code font-medium">24 pt</dd>
+                </div>
+                <div class="flex justify-between pb-2" style="border-bottom: 1px solid var(--studio-border);">
+                  <dt style="color: var(--studio-muted);">Espacement sections</dt>
+                  <dd class="font-mono-code font-medium">24–32 pt</dd>
+                </div>
+                <div class="flex justify-between pb-2" style="border-bottom: 1px solid var(--studio-border);">
+                  <dt style="color: var(--studio-muted);">Hauteur de ligne liste</dt>
+                  <dd class="font-mono-code font-medium">≥ 56 pt (tactile)</dd>
+                </div>
+                <div class="flex justify-between pb-2" style="border-bottom: 1px solid var(--studio-border);">
+                  <dt style="color: var(--studio-muted);">Bouton pilule / CTA</dt>
+                  <dd class="font-mono-code font-medium">radius 999 pt (Capsule)</dd>
+                </div>
+                <div class="flex justify-between pb-2" style="border-bottom: 1px solid var(--studio-border);">
+                  <dt style="color: var(--studio-muted);">Bloc unique Révision</dt>
+                  <dd class="font-mono-code font-medium">radius 20 pt · padding 20 pt</dd>
+                </div>
+                <div class="flex justify-between">
+                  <dt style="color: var(--studio-muted);">Séparateur Hairline</dt>
+                  <dd class="font-mono-code font-medium">1 px (border.hairline)</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast discret -->
+  <div id="toast-msg" class="px-4 py-2 rounded-full text-xs font-semibold shadow-lg"
+    style="background-color: var(--studio-ink); color: var(--studio-panel);" role="status" aria-live="polite">
+  </div>
+
+  <!-- =========================================================================
+       3. LOGIQUE INTERACTIVE & EXPORT MARKDOWN POUR CLAUDE
+       ========================================================================= -->
+  <script>
+    /* -------------------------------------------------------------------------
+       A. SOURCE UNIQUE DE VÉRITÉ : TOKENS & DONNÉES PÉDAGOGIQUES
+       ------------------------------------------------------------------------- */
+    const PALETTE_TOKENS = [
+      { token: 'bg.canvas',       swift: 'CadenceColor.bgCanvas',       role: 'Fond principal (papier chaud / charbon)', light: '#FAF6F0', dark: '#161311' },
+      { token: 'bg.surface',      swift: 'CadenceColor.bgSurface',      role: 'Surface secondaire douce (bloc Révision, bulles)', light: '#F2EAE0', dark: '#211C19' },
+      { token: 'hero.terracotta', swift: 'CadenceColor.heroTerracotta', role: 'Hero plein bord (dégradé vers #B0482B / #6E2B19)', light: '#C85A3A', dark: '#8F3B24' },
+      { token: 'text.primary',    swift: 'CadenceColor.textPrimary',    role: 'Texte principal et titres', light: '#1F1A17', dark: '#F4EDE4' },
+      { token: 'text.secondary',  swift: 'CadenceColor.textSecondary',  role: 'Métadonnées, traductions, icônes inactives', light: '#6E635B', dark: '#A3968B' },
+      { token: 'border.hairline', swift: 'CadenceColor.borderHairline', role: 'Filets séparateurs 1px (remplace les cartes)', light: '#E6DDD3', dark: '#2F2823' },
+      { token: 'status.sage',     swift: 'CadenceColor.statusSage',     role: 'Acquis, modules validés, phonèmes maîtrisés', light: '#4A7C59', dark: '#6BA37C' },
+      { token: 'status.ochre',    swift: 'CadenceColor.statusOchre',    role: 'À affiner, points d’attention phonétiques', light: '#D48A29', dark: '#E5A145' }
+    ];
+
+    const PARCOURS_MODULES = [
+      { title: 'Vie quotidienne & horaires', objective: 'Raconter sa journée au présent et au passé composé', meta: 'Validé · 4 leçons', status: 'done' },
+      { title: 'Se repérer à Madrid', objective: 'Demander et comprendre un itinéraire précis', meta: 'Validé · 3 leçons', status: 'done' },
+      { title: 'Santé & pharmacie', objective: 'Expliquer un symptôme et comprendre une posologie', meta: 'En cours · 2 / 4 étapes', status: 'active', action: 'dialogue' },
+      { title: 'Nuancer avec Por vs Para', objective: 'Distinguer cause, finalité et durée à l’oral', meta: 'À venir · 15 min', status: 'upcoming' },
+      { title: 'Palier B1 · Récit au passé', objective: 'Alterner imparfait et passé simple naturellement', meta: 'Jalon · Débloqué à 80 %', status: 'upcoming' }
+    ];
+
+    const REVISION_CATS = [
+      { name: 'Vocabulaire fréquent', count: 11, retention: 92 },
+      { name: 'Structures grammaticales', count: 8, retention: 84 },
+      { name: 'Phonèmes cibles ([θ], [x], [r])', count: 5, retention: 76 }
+    ];
+
+    const FLASHCARDS = [
+      { es: 'Me duele la garganta', ipa: '/me ˈdwe.le la ɣaɾˈɣan.ta/', fr: 'J’ai mal à la gorge', ex: 'Me duele la garganta desde anoche.' },
+      { es: 'Un jarabe para la tos', ipa: '/un xaˈɾa.βe ˈpa.ɾa la tos/', fr: 'Un sirop contre la toux', ex: 'Necesito un jarabe para la tos seca.' },
+      { es: 'Por la mañana', ipa: '/poɾ la maˈɲa.na/', fr: 'Le matin (moment de la journée)', ex: 'Tomo una cucharada por la mañana.' }
+    ];
+
+    const WEEKLY_ACTIVITY = [
+      { day: 'Lun', full: 'Lundi', min: 18 },
+      { day: 'Mar', full: 'Mardi', min: 25 },
+      { day: 'Mer', full: 'Mercredi', min: 14 },
+      { day: 'Jeu', full: 'Jeudi', min: 32 },
+      { day: 'Ven', full: 'Vendredi', min: 22 },
+      { day: 'Sam', full: 'Samedi', min: 28 },
+      { day: 'Dim', full: 'Dimanche', min: 20 }
+    ];
+
+    const FOUR_PILLARS = [
+      { label: 'Compréhension', pct: 78 },
+      { label: 'Expression orale', pct: 64 },
+      { label: 'Prononciation', pct: 71 },
+      { label: 'Grammaire', pct: 81 }
+    ];
+
+    const INITIAL_DIALOGUE = [
+      {
+        id: 'd1', role: 'other', speaker: 'Farmacéutica · Madrid',
+        es: 'Buenos días. ¿En qué puedo ayudarle hoy?',
+        fr: 'Bonjour. Comment puis-je vous aider aujourd’hui ?'
+      },
+      {
+        id: 'd2', role: 'user', speaker: 'Vous',
+        es: 'Hola, tengo tos seca desde ayer por la noche y me duele la garganta.',
+        fr: 'Bonjour, j’ai une toux sèche depuis hier soir et j’ai mal à la gorge.'
+      },
+      {
+        id: 'd3', role: 'other', speaker: 'Farmacéutica · Madrid',
+        es: 'Entiendo. ¿Tiene fiebre o es alérgico a algún medicamento?',
+        fr: 'Je comprends. Avez-vous de la fièvre ou êtes-vous allergique à un médicament ?'
+      }
+    ];
+
+    const DIALOGUE_NEXT = [
+      {
+        userEs: 'No tengo fiebre ni alergias. ¿Me recomienda un jarabe suave?',
+        userFr: 'Je n’ai ni fièvre ni allergies. Me recommandez-vous un sirop doux ?',
+        otherEs: 'Sí, este jarabe calma muy bien la irritación. Tome diez mililitros cada ocho horas.',
+        otherFr: 'Oui, ce sirop calme très bien l’irritation. Prenez dix millilitres toutes les huit heures.'
+      },
+      {
+        userEs: 'Perfecto, me lo llevo. Muchas gracias.',
+        userFr: 'Parfait, je le prends. Merci beaucoup.',
+        otherEs: 'Son ocho euros con cuarenta. ¡Que se mejore pronto!',
+        otherFr: 'Cela fait huit euros quarante. Bon rétablissement !'
+      }
+    ];
+
+    // Phrase naturelle courte ciblant [x] (jarabe), [r] roulé (perro) et [θ] castillan (cerveza)
+    const PRON_SENTENCE = 'Pedí un jarabe en la farmacia, paseé al perro y tomé una cerveza.';
+    const PRON_TOKENS = [
+      { text: 'Pedí', target: false },
+      { text: 'un', target: false },
+      {
+        text: 'jarabe', target: true, status: 'ochre', ipa: '/xaˈɾa.βe/', score: 74,
+        phoneme: 'Jota vélaire [x]',
+        tip: 'Produisez une friction douce à l’arrière du palais (voile du palais), plus ferme qu’un « h » anglais mais sans racler la gorge.'
+      },
+      { text: 'en', target: false },
+      { text: 'la', target: false },
+      {
+        text: 'farmacia,', target: true, status: 'sage', ipa: '/faɾˈma.θja/', score: 93,
+        phoneme: 'Son [θ] devant « i »',
+        tip: 'Très bonne articulation interdentale sur « ci » : la pointe de la langue effleure le bord des incisives supérieures.'
+      },
+      { text: 'paseé', target: false },
+      { text: 'al', target: false },
+      {
+        text: 'perro', target: true, status: 'terracotta', ipa: '/ˈpe.ro/', score: 65,
+        phoneme: 'R roulé [r]',
+        tip: 'Maintenez 2 à 3 battements rapides de la pointe de la langue contre les alvéoles. Un seul battement donnerait « pero » (mais).'
+      },
+      { text: 'y', target: false },
+      { text: 'tomé', target: false },
+      { text: 'una', target: false },
+      {
+        text: 'cerveza.', target: true, status: 'ochre', ipa: '/θeɾˈβe.θa/', score: 71,
+        phoneme: 'Double [θ] castillan',
+        tip: 'Le « c » devant « e » et le « z » se prononcent tous deux [θ] en espagnol péninsulaire. Évitez de siffler comme un /s/ français.'
+      }
+    ];
+
+    /* -------------------------------------------------------------------------
+       B. ÉTAT INTERACTIF
+       ------------------------------------------------------------------------- */
+    const state = {
+      dark: false,
+      screen: 'aujourdhui', // aujourdhui | parcours | revision | progres | dialogue | prononciation
+      prevTab: 'aujourdhui',
+      revOpen: false,
+      revIdx: 0,
+      revFlipped: false,
+      revRemaining: 24,
+      selectedDay: 3, // Jeudi
+      dialogueMsgs: INITIAL_DIALOGUE.map(m => ({ ...m })),
+      dialogueTrans: {},
+      dialogueTurn: 0,
+      dialogueRecording: false,
+      pronSelectedIdx: 12, // "cerveza."
+      pronRecording: false
+    };
+
+    /* -------------------------------------------------------------------------
+       C. UTILITAIRES (TOAST, COPIE PRESSE-PAPIERS COMPATIBLE IFRAME, TTS)
+       ------------------------------------------------------------------------- */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-msg');
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), 2200);
+    }
+
+    function copyTextReliable(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function copyHex(hex) {
+      copyTextReliable(hex);
+      showToast(`Code ${hex} copié`);
+    }
+
+    function speakSpanish(text) {
+      showToast('Lecture modèle (es-ES)…');
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'es-ES';
+          u.rate = 0.92;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (e) {}
+    }
+
+    /* -------------------------------------------------------------------------
+       D. GÉNÉRATEUR DE SPEC MARKDOWN COMPLÈTE POUR CLAUDE (SWIFTUI)
+       ------------------------------------------------------------------------- */
+    function buildClaudeMarkdownSpec() {
+      const tokenRows = PALETTE_TOKENS.map(t =>
+        `| \`${t.token}\` | \`${t.swift}\` | \`${t.light}\` | \`${t.dark}\` | ${t.role} |`
+      ).join('\n');
+
+      return `# Cadence — Design System & Spécification UI iOS (SwiftUI)
+
+## 1. Contexte produit & Philosophie visuelle
+- **Produit** : Application iOS d'apprentissage de l'espagnol péninsulaire (Castillan, \`es-ES\`) pour adultes francophones.
+- **Langues** : Interface entièrement en français ; contenu pédagogique, dialogues et phonétique en espagnol péninsulaire.
+- **Ton** : Sérieux, chaleureux, éditorial, adulte. Zéro gamification enfantine, zéro cliché espagnol, zéro esthétique « IA » (pas de néon, pas de dégradé violet/cyan, pas de glassmorphism décoratif, pas d'icônes d'étincelles).
+- **Règle d'or — Zéro card-itis** :
+  - Ne jamais empiler de cartes encadrées ou ombrées.
+  - Tout le contenu (listes, frise de parcours, graphiques, piliers, analyses phonétiques) repose directement sur le fond principal \`bg.canvas\`.
+  - La structure est assurée uniquement par des filets \`1px\` (\`border.hairline\`), des marges généreuses (\`24pt\`) et la hiérarchie typographique.
+  - Seule exception volontaire : le **Hero terracotta plein bord** sur *Aujourd'hui* et l'unique **bloc d'en-tête teinté** (\`bg.surface\`) sur *Révision*.
+
+## 2. Tokens de couleurs (Light & Dark — SwiftUI)
+
+| Token sémantique | Nom SwiftUI | Mode Clair (HEX) | Mode Sombre (HEX) | Usage |
+| :--- | :--- | :---: | :---: | :--- |
+${tokenRows}
+
+- **Dégradé Hero Terracotta** :
+  - Light : \`LinearGradient\` de \`#C85A3A\` vers \`#B0482B\` (haut-gauche → bas-droite), texte \`#FFF9F4\`, ondes acoustiques SVG \`rgba(255,246,238,0.16)\`.
+  - Dark : \`LinearGradient\` de \`#8F3B24\` vers \`#6E2B19\`, texte \`#F8F1E9\`, ondes acoustiques SVG \`rgba(248,230,214,0.14)\`.
+  - Le hero utilise \`.ignoresSafeArea(edges: .top)\` pour monter jusque sous la barre de statut iOS, et se termine par une courbe douce (\`Shape\` / quadCurve) qui se fond dans \`bg.canvas\`.
+
+## 3. Échelle typographique
+Polices embarquées dans le bundle iOS (Google Fonts) :
+- **Fraunces** (Serif éditorial) : Titres de hero, titres d'écrans, phrases cibles en espagnol.
+- **DM Sans** (Sans-serif UI) : Navigation, listes, dialogues, descriptions, boutons.
+- **JetBrains Mono** (Monospace tabulaire) : Transcriptions API (\`/θeɾˈβe.θa/\`), scores, statistiques.
+
+| Style | Police | Graisse | Taille | Interligne / Tracking | Usage |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| \`display\` | Fraunces | SemiBold | 28 pt | 1.15 / -0.02em | Titre du Hero (*Session du jour*) |
+| \`title\` | Fraunces | SemiBold | 22 pt | 1.25 / -0.015em | Titre d'écran, phrase de prononciation |
+| \`headline\` | DM Sans | SemiBold | 16 pt | 1.35 | Titres de lignes (*Au programme*, modules) |
+| \`body\` | DM Sans | Regular | 15 pt | 1.50 | Répliques, conseils articulatoires |
+| \`caption\` | DM Sans | Medium | 12 pt | +0.08em (uppercase) | Intertitres de section, durées, métadonnées |
+| \`tabLabel\` | DM Sans | Medium/SemiBold | 10 pt | normal | Labels de la barre d'onglets iOS |
+| \`ipaMetric\` | JetBrains Mono | Regular/SemiBold | 13 pt | tabular-nums | Phonétique API, scores %, compteurs |
+
+## 4. Espacements, Grille 8pt & Rayons
+- **Grille de base** : multiples de \`4pt\` / \`8pt\`.
+- **Padding horizontal de référence** : \`24pt\` sur tous les écrans.
+- **Espacement inter-sections** : \`24pt\` à \`32pt\`.
+- **Lignes cliquables** : hauteur minimale \`56pt\`, séparées par un \`Divider()\` de \`1px\` en \`border.hairline\`.
+- **Boutons CTA principaux** : forme pilule (\`Capsule()\`), hauteur \`46pt\`–\`50pt\`, padding horizontal \`20pt\`.
+- **Bloc unique Révision** : \`RoundedRectangle(cornerRadius: 20, style: .continuous)\`, fond \`bg.surface\`, padding \`20pt\`, sans ombre portée.
+- **Bulles de dialogue** : rayon \`18pt\` (coin \`5pt\` côté locuteur), fond \`bg.surface\` pour l'interlocuteur, \`hero.terracotta\` pour l'apprenant.
+
+## 5. Architecture de navigation (SwiftUI)
+- **\`TabView\` natif (4 onglets stricts)** — ne jamais placer "Dialogue" ou "Prononciation" dans la tab bar :
+  1. **Aujourd'hui** (\`calendar\`) : Hero terracotta plein bord + liste ouverte *Au programme* (Dialogue oral, Révision SRS, Prononciation castillane, Micro-objectif grammatical).
+  2. **Parcours** (\`list.bullet.indent\`) : En-tête *Parcours A2 → B1* + frise verticale ouverte directement sur \`bg.canvas\` (validé = \`status.sage\`, actif = \`hero.terracotta\`, à venir = \`border.hairline\`).
+  3. **Révision** (\`arrow.left.arrow.right\`) : Un seul bloc teinté (\`bg.surface\`) avec compteur et CTA *Lancer la révision*, suivi de la liste ouverte par filets des catégories (Vocabulaire fréquent, Structures grammaticales, Phonèmes cibles) et taux de rétention.
+  4. **Progrès** (\`chart.bar\`) : Graphique 7 jours (Swift Charts, barres fines directement sur le canevas), 3 métriques en ligne (Série, Temps total, Mots actifs), puis les 4 piliers (Compréhension, Expression orale, Prononciation, Grammaire).
+
+- **2 Sessions plein écran (\`.fullScreenCover\`, SANS tab bar)** :
+  - Barre supérieure minimale : bouton \`✕ Quitter\` à gauche, titre centré en *Fraunces*, indicateur d'étape en *JetBrains Mono* à droite, fine barre de progression \`3pt\`.
+  - **Dialogue oral** (*En la farmacia*) : Fil conversationnel épuré, bouton discret *Traduire / Masquer* sous chaque réplique espagnole, zone basse fixe avec ondes vocales animées et bouton micro circulaire terracotta (\`58pt\`).
+  - **Prononciation** : Phrase espagnole interactive centrée en *Fraunces* \`22pt\`. Les mots cibles sont soulignés discrètement (\`status.sage\`, \`status.ochre\`, \`hero.terracotta\`). Le tap sur un mot met à jour le panneau inférieur ouvert (séparé par un filet \`1px\`) : transcription API en *JetBrains Mono*, conseil articulatoire en français, boutons *Écouter* et *Répéter*.
+`;
+    }
+
+    function copyClaudeSpec() {
+      const md = buildClaudeMarkdownSpec();
+      copyTextReliable(md);
+
+      const btn = document.getElementById('copy-spec-btn');
+      const lbl = document.getElementById('copy-spec-label');
+      lbl.textContent = 'Copié !';
+      btn.style.backgroundColor = 'var(--cad-status-sage)';
+      btn.style.color = '#FFFFFF';
+      showToast('Spec Markdown complète copiée pour Claude');
+
+      setTimeout(() => {
+        lbl.textContent = 'Copier la spec pour Claude (Markdown)';
+        btn.style.backgroundColor = 'var(--cad-accent)';
+        btn.style.color = 'var(--cad-accent-ink)';
+      }, 2200);
+    }
+
+    /* -------------------------------------------------------------------------
+       E. RENDU DE LA TABLE DE PALETTE (COLONNE DROITE)
+       ------------------------------------------------------------------------- */
+    function renderPaletteTable() {
+      const container = document.getElementById('palette-table');
+      container.innerHTML = PALETTE_TOKENS.map(t => `
+        <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="border-color: var(--studio-border);">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono-code text-xs font-semibold">${t.token}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-md font-mono-code" style="background-color: var(--studio-surface); color: var(--studio-muted);">${t.swift}</span>
+            </div>
+            <p class="text-xs mt-1" style="color: var(--studio-muted);">${t.role}</p>
+          </div>
+
+          <!-- Swatches Clair & Sombre côte à côte -->
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="copyHex('${t.light}')" title="Copier ${t.light} (Clair)"
+              class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs transition-transform active:scale-95"
+              style="background-color: var(--studio-panel); border: 1px solid ${!state.dark ? 'var(--cad-accent)' : 'var(--studio-border)'};">
+              <span class="w-4 h-4 rounded-md border border-black/10 shrink-0" style="background-color: ${t.light};"></span>
+              <span class="font-mono-code text-[11px]">${t.light}</span>
+            </button>
+
+            <button onclick="copyHex('${t.dark}')" title="Copier ${t.dark} (Sombre)"
+              class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs transition-transform active:scale-95"
+              style="background-color: var(--studio-panel); border: 1px solid ${state.dark ? 'var(--cad-accent)' : 'var(--studio-border)'};">
+              <span class="w-4 h-4 rounded-md border border-white/15 shrink-0" style="background-color: ${t.dark};"></span>
+              <span class="font-mono-code text-[11px]">${t.dark}</span>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* -------------------------------------------------------------------------
+       F. RENDU DES 6 ÉCRANS IPHONE (CADENCE)
+       ------------------------------------------------------------------------- */
+    function renderHeroWaves() {
+      return `
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 380 260" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-20 185 C 65 128, 145 232, 235 158 C 298 106, 342 148, 400 116" fill="none" stroke="var(--cad-hero-wave)" stroke-width="1.6"/>
+          <path d="M-20 155 C 72 98, 154 202, 245 128 C 308 76, 346 118, 400 88" fill="none" stroke="var(--cad-hero-wave)" stroke-width="1.2"/>
+          <path d="M-20 214 C 65 156, 142 254, 232 184 C 296 134, 344 176, 400 144" fill="none" stroke="var(--cad-hero-wave)" stroke-width="1"/>
+          <circle cx="326" cy="68" r="42" fill="none" stroke="var(--cad-hero-wave)" stroke-width="1"/>
+          <circle cx="326" cy="68" r="70" fill="none" stroke="var(--cad-hero-wave)" stroke-width="0.9" stroke-dasharray="3 5"/>
+        </svg>
+      `;
+    }
+
+    function renderAujourdhui() {
+      const items = [
+        { title: 'Dialogue oral · En la farmacia', sub: 'Expliquer un symptôme à Madrid', meta: '6 min', target: 'dialogue', dot: 'var(--cad-accent)' },
+        { title: 'Révision SRS · 24 cartes', sub: 'Vocabulaire, structures et phonèmes', meta: '6 min', target: 'revision', dot: 'var(--cad-status-sage)' },
+        { title: 'Prononciation castillane', sub: 'Sons [θ] cerveza, [x] jarabe, [r] perro', meta: '4 min', target: 'prononciation', dot: 'var(--cad-status-ochre)' },
+        { title: 'Micro-objectif · Por vs Para', sub: 'Cause, finalité et durée en contexte', meta: '5 min', target: 'parcours', dot: 'var(--cad-text-secondary)' }
+      ];
+
+      return `
+        <!-- HERO TERRACOTTA PLEIN BORD (MONTE SOUS LA BARRE DE STATUT) -->
+        <div class="relative overflow-hidden pt-[60px] px-6 pb-8"
+          style="background: linear-gradient(155deg, var(--cad-hero-start), var(--cad-hero-end)); color: var(--cad-hero-ink);">
+          ${renderHeroWaves()}
+          <div class="relative z-10">
+            <div class="flex items-center justify-between text-xs">
+              <span style="color: var(--cad-hero-muted);">Mardi · Espagnol (es-ES)</span>
+              <span class="font-mono-code text-[11px] px-2.5 py-0.5 rounded-full" style="background: rgba(255,255,255,0.14);">
+                Série 12 j
+              </span>
+            </div>
+
+            <h2 class="font-display text-[28px] font-semibold leading-[1.15] tracking-tight mt-4">
+              Session du jour
+            </h2>
+            <p class="text-[13.5px] mt-1.5" style="color: var(--cad-hero-muted);">
+              Palier A2 · 20 min recommandées
+            </p>
+
+            <button onclick="setScreen('dialogue')"
+              class="mt-5 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full text-[13.5px] font-semibold transition-transform active:scale-[0.98]"
+              style="background-color: var(--cad-pill-bg); color: var(--cad-pill-ink);">
+              <span>Reprendre la session</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Courbe douce qui se fond dans bg.canvas -->
+          <svg class="absolute left-0 right-0 -bottom-[1px] w-full h-[18px] z-10 pointer-events-none" viewBox="0 0 380 18" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 18 Q 190 0 380 18 L 380 18 L 0 18 Z" fill="var(--cad-bg-canvas)"/>
+          </svg>
+        </div>
+
+        <!-- CANEVAS OUVERT : AU PROGRAMME (ZÉRO CARD-ITIS, FILETS 1PX) -->
+        <div class="px-6 pt-5 pb-7">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-[0.09em]" style="color: var(--cad-text-secondary);">
+              Au programme
+            </span>
+            <span class="font-mono-code text-[11px]" style="color: var(--cad-text-secondary);">
+              4 étapes
+            </span>
+          </div>
+
+          <div>
+            ${items.map((it, idx) => `
+              <button onclick="setScreen('${it.target}')"
+                class="w-full text-left py-4 flex items-center gap-3.5 transition-opacity active:opacity-65"
+                style="${idx > 0 ? 'border-top: 1px solid var(--cad-border-hairline);' : ''}">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${it.dot};"></span>
+                <div class="flex-1 min-w-0">
+                  <div class="text-[15px] font-semibold leading-snug" style="color: var(--cad-text-primary);">${it.title}</div>
+                  <div class="text-[12.5px] mt-0.5 truncate" style="color: var(--cad-text-secondary);">${it.sub}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="font-mono-code text-[11.5px]" style="color: var(--cad-text-secondary);">${it.meta}</span>
+                  <svg class="w-4 h-4" style="color: var(--cad-text-secondary);" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/>
+                  </svg>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Objectif discret posé sur le canevas -->
+          <div class="mt-4 pt-4" style="border-top: 1px solid var(--cad-border-hairline);">
+            <div class="flex items-baseline justify-between text-xs mb-2">
+              <span style="color: var(--cad-text-secondary);">Rythme du jour</span>
+              <span class="font-mono-code font-medium" style="color: var(--cad-text-primary);">12 / 20 min</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--cad-border-hairline);">
+              <div class="h-full rounded-full" style="width: 60%; background-color: var(--cad-accent);"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderParcours() {
+      return `
+        <div class="pt-[60px] px-6 pb-8">
+          <!-- En-tête sobre -->
+          <div class="flex items-baseline justify-between gap-2">
+            <h2 class="font-display text-[26px] font-semibold tracking-tight">Parcours A2 → B1</h2>
+            <span class="font-mono-code text-xs font-semibold" style="color: var(--cad-accent);">64 %</span>
+          </div>
+          <p class="text-[13px] mt-1" style="color: var(--cad-text-secondary);">
+            Espagnol péninsulaire · Progression vers l’autonomie orale
+          </p>
+
+          <!-- Barre de progression fine -->
+          <div class="mt-4 h-1.5 rounded-full overflow-hidden" style="background-color: var(--cad-border-hairline);">
+            <div class="h-full rounded-full" style="width: 64%; background-color: var(--cad-status-sage);"></div>
+          </div>
+
+          <!-- Frise verticale directement sur le canevas -->
+          <div class="mt-8">
+            ${PARCOURS_MODULES.map((m, idx) => {
+              const isLast = idx === PARCOURS_MODULES.length - 1;
+              const isDone = m.status === 'done';
+              const isActive = m.status === 'active';
+              const dotStyle = isDone
+                ? 'background-color: var(--cad-status-sage); color: #FFFFFF;'
+                : (isActive
+                  ? 'background-color: var(--cad-bg-canvas); border: 2.5px solid var(--cad-accent);'
+                  : 'background-color: var(--cad-bg-canvas); border: 2px solid var(--cad-border-hairline);');
+
+              return `
+                <div class="relative pl-8 ${isLast ? 'pb-1' : 'pb-7'}">
+                  ${!isLast ? `<div class="absolute left-[9px] top-[22px] bottom-0 w-[1.5px]" style="background-color: ${isDone ? 'var(--cad-status-sage)' : 'var(--cad-border-hairline)'};"></div>` : ''}
+
+                  <div class="absolute left-0 top-[2px] w-5 h-5 rounded-full flex items-center justify-center" style="${dotStyle}">
+                    ${isDone ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7"/></svg>' : ''}
+                    ${isActive ? '<span class="w-2 h-2 rounded-full" style="background-color: var(--cad-accent);"></span>' : ''}
+                  </div>
+
+                  <div>
+                    <div class="flex items-baseline justify-between gap-2">
+                      <div class="text-[15.5px] font-semibold leading-snug" style="color: ${m.status === 'upcoming' ? 'var(--cad-text-secondary)' : 'var(--cad-text-primary)'};">
+                        ${m.title}
+                      </div>
+                    </div>
+                    <p class="text-[13px] mt-1 leading-relaxed" style="color: var(--cad-text-secondary);">
+                      ${m.objective}
+                    </p>
+                    <div class="font-mono-code text-[11px] mt-1.5" style="color: ${isActive ? 'var(--cad-accent)' : (isDone ? 'var(--cad-status-sage)' : 'var(--cad-text-secondary)')};">
+                      ${m.meta}
+                    </div>
+
+                    ${isActive ? `
+                      <button onclick="setScreen('dialogue')"
+                        class="mt-3.5 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-transform active:scale-95"
+                        style="background-color: var(--cad-accent); color: var(--cad-accent-ink);">
+                        <span>Ouvrir le dialogue</span>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRevision() {
+      const card = FLASHCARDS[state.revIdx % FLASHCARDS.length];
+
+      return `
+        <div class="pt-[60px] px-6 pb-8">
+          <h2 class="font-display text-[26px] font-semibold tracking-tight mb-5">Révision</h2>
+
+          <!-- UN SEUL BLOC D'EN-TÊTE TEINTÉ (SURFACE DOUCE, SANS OMBRE) -->
+          <div class="rounded-[20px] p-5" style="background-color: var(--cad-bg-surface);">
+            ${!state.revOpen ? `
+              <div class="font-mono-code text-[11px] uppercase tracking-wider" style="color: var(--cad-text-secondary);">
+                Répétition espacée (SRS)
+              </div>
+              <div class="font-display text-[24px] font-semibold leading-tight mt-2 tabular">
+                ${state.revRemaining} cartes à revoir · ~6 min
+              </div>
+              <p class="text-[13px] mt-1.5" style="color: var(--cad-text-secondary);">
+                Consolidation active des acquis des 14 derniers jours.
+              </p>
+              <button onclick="openRevSession()"
+                class="mt-5 w-full py-3 rounded-full text-[13.5px] font-semibold transition-transform active:scale-[0.98]"
+                style="background-color: var(--cad-accent); color: var(--cad-accent-ink);">
+                Lancer la révision
+              </button>
+            ` : `
+              <div class="flex items-center justify-between text-xs mb-3">
+                <span class="font-mono-code" style="color: var(--cad-text-secondary);">Carte ${(state.revIdx % FLASHCARDS.length) + 1} / ${FLASHCARDS.length}</span>
+                <button onclick="closeRevSession()" class="font-medium" style="color: var(--cad-text-secondary);">✕ Fermer</button>
+              </div>
+              <div onclick="flipCard()" class="cursor-pointer py-3" style="border-top: 1px solid var(--cad-border-hairline); border-bottom: 1px solid var(--cad-border-hairline);">
+                <div class="font-display text-[21px] font-semibold leading-snug">${card.es}</div>
+                <div class="font-mono-code text-xs mt-1" style="color: var(--cad-accent);">${card.ipa}</div>
+                ${state.revFlipped ? `
+                  <div class="mt-3 pt-3" style="border-top: 1px dashed var(--cad-border-hairline);">
+                    <div class="text-sm font-semibold" style="color: var(--cad-status-sage);">${card.fr}</div>
+                    <div class="text-xs italic mt-1" style="color: var(--cad-text-secondary);">« ${card.ex} »</div>
+                  </div>
+                ` : `
+                  <div class="text-xs mt-3" style="color: var(--cad-text-secondary);">Touchez pour révéler la traduction</div>
+                `}
+              </div>
+              <div class="grid grid-cols-3 gap-2 mt-3.5">
+                <button onclick="rateCard('À revoir')" class="py-2 rounded-full text-xs font-medium" style="border: 1px solid var(--cad-border-hairline);">À revoir</button>
+                <button onclick="rateCard('Bien')" class="py-2 rounded-full text-xs font-medium" style="border: 1px solid var(--cad-border-hairline);">Bien</button>
+                <button onclick="rateCard('Acquis')" class="py-2 rounded-full text-xs font-semibold" style="background-color: var(--cad-status-sage); color: #FFFFFF;">Acquis</button>
+              </div>
+            `}
+          </div>
+
+          <!-- LISTE OUVERTE PAR FILETS 1PX DES CATÉGORIES -->
+          <div class="mt-7">
+            <div class="text-[11px] font-semibold uppercase tracking-[0.09em] mb-2" style="color: var(--cad-text-secondary);">
+              Catégories actives
+            </div>
+
+            <div>
+              ${REVISION_CATS.map((cat, idx) => `
+                <div class="py-4" style="${idx > 0 ? 'border-top: 1px solid var(--cad-border-hairline);' : ''}">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span class="text-[15px] font-semibold">${cat.name}</span>
+                    <span class="font-mono-code text-xs" style="color: var(--cad-text-secondary);">${cat.count} cartes</span>
+                  </div>
+                  <div class="flex items-center gap-3 mt-2.5">
+                    <div class="flex-1 h-1.5 rounded-full overflow-hidden" style="background-color: var(--cad-border-hairline);">
+                      <div class="h-full rounded-full" style="width: ${cat.retention}%; background-color: ${cat.retention >= 85 ? 'var(--cad-status-sage)' : 'var(--cad-status-ochre)'};"></div>
+                    </div>
+                    <span class="font-mono-code text-[11px] w-16 text-right" style="color: var(--cad-text-secondary);">
+                      ${cat.retention} % rét.
+                    </span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProgres() {
+      const sel = WEEKLY_ACTIVITY[state.selectedDay];
+      const maxMin = 36;
+
+      return `
+        <div class="pt-[60px] px-6 pb-8">
+          <div class="flex items-baseline justify-between">
+            <h2 class="font-display text-[26px] font-semibold tracking-tight">Progrès</h2>
+            <span class="font-mono-code text-xs" style="color: var(--cad-status-sage);">Palier A2+</span>
+          </div>
+
+          <!-- MÉTRIQUES CLÉS EN LIGNE (DIRECTEMENT SUR LE CANEVAS) -->
+          <div class="grid grid-cols-3 gap-2 py-5 mt-3" style="border-top: 1px solid var(--cad-border-hairline); border-bottom: 1px solid var(--cad-border-hairline);">
+            <div>
+              <div class="font-display text-[22px] font-semibold tabular leading-none">12 j</div>
+              <div class="text-[11.5px] mt-1.5" style="color: var(--cad-text-secondary);">Série</div>
+            </div>
+            <div>
+              <div class="font-display text-[22px] font-semibold tabular leading-none">2h 39</div>
+              <div class="text-[11.5px] mt-1.5" style="color: var(--cad-text-secondary);">Temps total</div>
+            </div>
+            <div>
+              <div class="font-display text-[22px] font-semibold tabular leading-none">640</div>
+              <div class="text-[11.5px] mt-1.5" style="color: var(--cad-text-secondary);">Mots actifs</div>
+            </div>
+          </div>
+
+          <!-- GRAPHIQUE SVG MINIMALISTE SUR 7 JOURS (DIRECTEMENT SUR LE CANEVAS) -->
+          <div class="mt-6">
+            <div class="flex items-baseline justify-between mb-3">
+              <span class="text-[11px] font-semibold uppercase tracking-[0.09em]" style="color: var(--cad-text-secondary);">
+                7 derniers jours
+              </span>
+              <span class="font-mono-code text-xs font-medium">
+                ${sel.full} · ${sel.min} min
+              </span>
+            </div>
+
+            <svg viewBox="0 0 320 120" class="w-full h-auto block overflow-visible" role="img" aria-label="Temps quotidien en minutes">
+              <line x1="0" y1="36" x2="320" y2="36" stroke="var(--cad-border-hairline)" stroke-width="1" stroke-dasharray="3 4"/>
+              <text x="320" y="30" text-anchor="end" fill="var(--cad-text-secondary)" font-size="9.5" font-family="var(--font-mono)">20m</text>
+
+              ${WEEKLY_ACTIVITY.map((d, i) => {
+                const barW = 24;
+                const gap = 25;
+                const x = 2 + i * (barW + gap);
+                const h = Math.round((d.min / maxMin) * 82);
+                const y = 94 - h;
+                const isSel = i === state.selectedDay;
+                return `
+                  <g onclick="selectDay(${i})" style="cursor:pointer;">
+                    <rect x="${x}" y="12" width="${barW}" height="82" rx="6" fill="var(--cad-border-hairline)" opacity="0.45"/>
+                    <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="6"
+                      fill="${isSel ? 'var(--cad-accent)' : 'var(--cad-status-sage)'}" opacity="${isSel ? '1' : '0.55'}"/>
+                    <text x="${x + barW / 2}" y="113" text-anchor="middle"
+                      fill="${isSel ? 'var(--cad-text-primary)' : 'var(--cad-text-secondary)'}"
+                      font-size="11" font-weight="${isSel ? '700' : '500'}" font-family="var(--font-body)">${d.day}</text>
+                  </g>
+                `;
+              }).join('')}
+            </svg>
+          </div>
+
+          <!-- LES 4 PILIERS (FINES BARRES DE PROGRESSION) -->
+          <div class="mt-7 pt-6" style="border-top: 1px solid var(--cad-border-hairline);">
+            <div class="text-[11px] font-semibold uppercase tracking-[0.09em] mb-4" style="color: var(--cad-text-secondary);">
+              4 piliers
+            </div>
+            <div class="space-y-4">
+              ${FOUR_PILLARS.map(p => `
+                <div>
+                  <div class="flex items-baseline justify-between mb-1.5">
+                    <span class="text-[14px] font-medium">${p.label}</span>
+                    <span class="font-mono-code text-xs" style="color: var(--cad-text-secondary);">${p.pct} %</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full overflow-hidden" style="background-color: var(--cad-border-hairline);">
+                    <div class="h-full rounded-full" style="width: ${p.pct}%; background-color: ${p.pct >= 75 ? 'var(--cad-status-sage)' : 'var(--cad-accent)'};"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDialogue() {
+      const stepNum = Math.min(5, 2 + state.dialogueTurn);
+
+      return `
+        <!-- En-tête de session plein écran (SANS TAB BAR) -->
+        <div class="shrink-0 pt-[54px] px-5 pb-3.5" style="border-bottom: 1px solid var(--cad-border-hairline);">
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="exitSession()" class="text-[13px] font-semibold py-1" style="color: var(--cad-text-secondary);">
+              ✕ Quitter
+            </button>
+            <span class="font-display text-[16px] font-semibold">En la farmacia</span>
+            <span class="font-mono-code text-xs font-semibold" style="color: var(--cad-accent);">${stepNum} / 5</span>
+          </div>
+          <div class="mt-2.5 h-[3px] rounded-full overflow-hidden" style="background-color: var(--cad-border-hairline);">
+            <div class="h-full rounded-full transition-all duration-300" style="width: ${stepNum * 20}%; background-color: var(--cad-accent);"></div>
+          </div>
+        </div>
+
+        <!-- Fil de discussion éditorial -->
+        <div id="dialogue-scroller" class="screen-scroll px-5 py-5 flex flex-col gap-5">
+          ${state.dialogueMsgs.map(m => {
+            const isUser = m.role === 'user';
+            const showFr = !!state.dialogueTrans[m.id];
+
+            if (!isUser) {
+              return `
+                <div class="max-w-[88%]">
+                  <div class="text-[11px] font-medium mb-1.5" style="color: var(--cad-text-secondary);">${m.speaker}</div>
+                  <div class="px-4 py-3 text-[14.5px] leading-relaxed"
+                    style="background-color: var(--cad-bg-surface); border-radius: 18px 18px 18px 5px;">
+                    ${m.es}
+                  </div>
+                  ${showFr ? `
+                    <div class="text-[12.5px] leading-relaxed mt-2 pl-3"
+                      style="color: var(--cad-text-secondary); border-left: 2px solid var(--cad-status-ochre);">
+                      ${m.fr}
+                    </div>
+                  ` : ''}
+                  <div class="flex items-center gap-4 mt-1.5 pl-0.5">
+                    <button onclick="toggleDlgTrans('${m.id}')" class="text-[11.5px] font-semibold" style="color: var(--cad-accent);">
+                      ${showFr ? 'Masquer la traduction' : 'Traduire'}
+                    </button>
+                    <button onclick="speakSpanish('${m.es.replace(/'/g, "\\'")}')" class="text-[11.5px] font-medium" style="color: var(--cad-text-secondary);">
+                      Écouter
+                    </button>
+                  </div>
+                </div>
+              `;
+            }
+
+            return `
+              <div class="max-w-[86%] self-end flex flex-col items-end">
+                <div class="px-4 py-3 text-[14.5px] leading-relaxed"
+                  style="background-color: var(--cad-hero-start); color: var(--cad-hero-ink); border-radius: 18px 18px 5px 18px;">
+                  ${m.es}
+                </div>
+                ${showFr ? `
+                  <div class="text-[12px] mt-1.5 text-right" style="color: var(--cad-text-secondary);">${m.fr}</div>
+                ` : ''}
+                <button onclick="toggleDlgTrans('${m.id}')" class="text-[11px] font-medium mt-1" style="color: var(--cad-text-secondary);">
+                  ${showFr ? 'Masquer' : 'Traduire'}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Zone basse dédiée à la prise de parole -->
+        <div class="shrink-0 px-5 pt-3.5 pb-2.5" style="border-top: 1px solid var(--cad-border-hairline); background-color: var(--cad-bg-canvas);">
+          <div class="flex flex-col items-center gap-2.5">
+            <!-- Ondes sonores SVG -->
+            <svg viewBox="0 0 180 24" class="w-44 h-6" aria-hidden="true">
+              ${[7,13,20,11,22,16,9,22,17,12,19,13,7].map((h, i) => `
+                <rect x="${6 + i * 13}" y="${(24 - h) / 2}" width="4" height="${h}" rx="2"
+                  fill="${state.dialogueRecording ? 'var(--cad-accent)' : 'var(--cad-text-secondary)'}"
+                  opacity="${state.dialogueRecording ? '1' : '0.28'}"
+                  class="${state.dialogueRecording ? 'wave-bar-live' : ''}"
+                  style="animation-delay: ${(i * 0.06).toFixed(2)}s;"/>
+              `).join('')}
+            </svg>
+
+            <!-- Bouton micro terracotta interactif -->
+            <button onclick="toggleDialogueMic()" aria-label="Enregistrer votre réponse"
+              class="w-[58px] h-[58px] rounded-full flex items-center justify-center shadow-md transition-transform active:scale-95"
+              style="background-color: var(--cad-accent); color: var(--cad-accent-ink);">
+              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                ${state.dialogueRecording
+                  ? '<rect x="7" y="7" width="10" height="10" rx="2"/>'
+                  : '<path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/>'}
+              </svg>
+            </button>
+
+            <span class="text-[11.5px]" style="color: var(--cad-text-secondary);">
+              ${state.dialogueRecording ? 'Enregistrement… Touchez pour envoyer' : 'Appuyez pour répondre en espagnol'}
+            </span>
+          </div>
+          <div class="w-[118px] h-1 rounded-full mx-auto mt-3 opacity-25" style="background-color: var(--cad-text-primary);"></div>
+        </div>
+      `;
+    }
+
+    function renderPrononciation() {
+      const sel = PRON_TOKENS[state.pronSelectedIdx] || PRON_TOKENS[12];
+      const statusColor = sel.status === 'sage'
+        ? 'var(--cad-status-sage)'
+        : (sel.status === 'ochre' ? 'var(--cad-status-ochre)' : 'var(--cad-accent)');
+
+      return `
+        <!-- En-tête de session plein écran (SANS TAB BAR) -->
+        <div class="shrink-0 pt-[54px] px-5 pb-3.5" style="border-bottom: 1px solid var(--cad-border-hairline);">
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="exitSession()" class="text-[13px] font-semibold py-1" style="color: var(--cad-text-secondary);">
+              ✕ Quitter
+            </button>
+            <span class="font-display text-[16px] font-semibold">Prononciation</span>
+            <span class="font-mono-code text-xs font-semibold" style="color: var(--cad-accent);">3 / 6</span>
+          </div>
+          <div class="mt-2.5 h-[3px] rounded-full overflow-hidden" style="background-color: var(--cad-border-hairline);">
+            <div class="h-full rounded-full" style="width: 50%; background-color: var(--cad-accent);"></div>
+          </div>
+        </div>
+
+        <!-- Phrase interactive + analyse ouverte -->
+        <div class="screen-scroll px-6 pt-7 pb-5 flex flex-col">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.09em] text-center mb-5" style="color: var(--cad-text-secondary);">
+            Touchez un mot souligné pour l’analyse
+          </p>
+
+          <!-- Phrase espagnole en Fraunces avec soulignements discrets -->
+          <div class="flex flex-wrap justify-center gap-x-2 gap-y-2.5 pb-6">
+            ${PRON_TOKENS.map((tok, idx) => {
+              if (!tok.target) {
+                return `<span class="font-display text-[22px] leading-snug" style="color: var(--cad-text-primary);">${tok.text}</span>`;
+              }
+              const col = tok.status === 'sage'
+                ? 'var(--cad-status-sage)'
+                : (tok.status === 'ochre' ? 'var(--cad-status-ochre)' : 'var(--cad-accent)');
+              const isSel = idx === state.pronSelectedIdx;
+              return `
+                <button onclick="selectPronToken(${idx})"
+                  class="font-display text-[22px] leading-snug pb-0.5 transition-opacity"
+                  style="font-weight: ${isSel ? '700' : '500'}; border-bottom: ${isSel ? '3px' : '2px'} solid ${col}; color: var(--cad-text-primary);">
+                  ${tok.text}
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Légende minimaliste -->
+          <div class="flex justify-center gap-4 text-[11px] mb-6" style="color: var(--cad-text-secondary);">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-[2.5px] rounded" style="background-color: var(--cad-status-sage);"></span>Maîtrisé</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-[2.5px] rounded" style="background-color: var(--cad-status-ochre);"></span>À affiner</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-[2.5px] rounded" style="background-color: var(--cad-accent);"></span>Prioritaire</span>
+          </div>
+
+          <!-- Analyse phonétique ouverte (séparée par un filet 1px) -->
+          <div class="pt-5" style="border-top: 1px solid var(--cad-border-hairline);">
+            <div class="flex items-baseline justify-between gap-2">
+              <div class="flex items-baseline gap-2.5 flex-wrap">
+                <span class="font-display text-[21px] font-semibold">${sel.text.replace(/[.,]/g, '')}</span>
+                <span class="font-mono-code text-[13.5px] font-medium" style="color: ${statusColor};">${sel.ipa}</span>
+              </div>
+              <span class="font-mono-code text-sm font-semibold" style="color: ${statusColor};">${sel.score} %</span>
+            </div>
+
+            <div class="text-xs font-semibold mt-1.5" style="color: var(--cad-text-secondary);">
+              ${sel.phoneme}
+            </div>
+
+            <!-- Forme d'onde acoustique -->
+            <svg viewBox="0 0 280 30" class="w-full h-7 my-3.5" aria-hidden="true">
+              ${[6,14,22,10,26,18,28,12,24,16,26,19,10,24,17,11,20,13,7].map((h, i) => `
+                <rect x="${4 + i * 14.5}" y="${(30 - h) / 2}" width="4.5" height="${h}" rx="2.2"
+                  fill="${statusColor}" opacity="${i >= 4 && i <= 11 ? '0.95' : '0.32'}"
+                  class="${state.pronRecording ? 'wave-bar-live' : ''}"
+                  style="animation-delay: ${(i * 0.05).toFixed(2)}s;"/>
+              `).join('')}
+            </svg>
+
+            <p class="text-[13.5px] leading-relaxed" style="color: var(--cad-text-primary);">
+              ${sel.tip}
+            </p>
+          </div>
+        </div>
+
+        <!-- Actions basses : Écouter / Répéter -->
+        <div class="shrink-0 px-5 pt-3.5 pb-2.5" style="border-top: 1px solid var(--cad-border-hairline); background-color: var(--cad-bg-canvas);">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="speakSpanish('${sel.text.replace(/[.,]/g, '')}')"
+              class="py-3 rounded-full text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-transform active:scale-95"
+              style="border: 1px solid var(--cad-border-hairline); color: var(--cad-text-primary);">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5 6 9H2v6h4l5 4V5Zm4.54 3.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+              <span>Écouter</span>
+            </button>
+
+            <button onclick="triggerPronRecord()"
+              class="py-3 rounded-full text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-transform active:scale-95"
+              style="background-color: var(--cad-accent); color: var(--cad-accent-ink);">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/>
+              </svg>
+              <span>${state.pronRecording ? 'Analyse…' : 'Répéter'}</span>
+            </button>
+          </div>
+          <div class="w-[118px] h-1 rounded-full mx-auto mt-3 opacity-25" style="background-color: var(--cad-text-primary);"></div>
+        </div>
+      `;
+    }
+
+    /* -------------------------------------------------------------------------
+       G. ASSEMBLAGE DE L'ÉCRAN IPHONE & BARRE D'ONGLETS
+       ------------------------------------------------------------------------- */
+    function renderPhone() {
+      const screenEl = document.getElementById('iphone-screen');
+      const scr = state.screen;
+      const isSession = scr === 'dialogue' || scr === 'prononciation';
+      const statusInk = scr === 'aujourdhui' ? 'var(--cad-hero-ink)' : 'var(--cad-text-primary)';
+
+      let bodyHtml = '';
+      if (scr === 'aujourdhui') bodyHtml = renderAujourdhui();
+      else if (scr === 'parcours') bodyHtml = renderParcours();
+      else if (scr === 'revision') bodyHtml = renderRevision();
+      else if (scr === 'progres') bodyHtml = renderProgres();
+      else if (scr === 'dialogue') bodyHtml = renderDialogue();
+      else bodyHtml = renderPrononciation();
+
+      const tabs = [
+        { id: 'aujourdhui', label: "Aujourd'hui", icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z"/>' },
+        { id: 'parcours', label: 'Parcours', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h11M4 18h14"/>' },
+        { id: 'revision', label: 'Révision', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M4 7h11m0 0-3-3m3 3-3 3M20 17H9m0 0 3-3m-3 3 3 3"/>' },
+        { id: 'progres', label: 'Progrès', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 15v-4m5 4V7m5 8v-6"/>' }
+      ];
+
+      screenEl.innerHTML = `
+        <!-- Barre de statut iOS + Dynamic Island -->
+        <div class="ios-statusbar" style="color: ${statusInk};">
+          <span class="text-[13px] font-semibold tabular">9:41</span>
+          <div class="ios-island"></div>
+          <div class="flex items-center gap-1.5">
+            <svg width="14" height="12" fill="currentColor" viewBox="0 0 24 24"><rect x="2" y="14" width="3" height="6" rx="1"/><rect x="7" y="10" width="3" height="10" rx="1"/><rect x="12" y="6" width="3" height="14" rx="1"/><rect x="17" y="2" width="3" height="18" rx="1"/></svg>
+            <svg width="20" height="12" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 16"><rect x="1" y="2" width="18" height="12" rx="3"/><rect x="3.5" y="4.5" width="11" height="7" rx="1.2" fill="currentColor" stroke="none"/><path d="M22 6v4" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+
+        ${isSession ? bodyHtml : `
+          <div class="screen-scroll">${bodyHtml}</div>
+
+          <!-- Barre d'onglets iOS native (4 onglets stricts) -->
+          <nav class="shrink-0 px-2.5 pt-2.5 pb-2 backdrop-blur-md"
+            style="background-color: var(--cad-tab-bg); border-top: 1px solid var(--cad-border-hairline);"
+            aria-label="Navigation principale">
+            <div class="grid grid-cols-4">
+              ${tabs.map(t => {
+                const act = scr === t.id;
+                return `
+                  <button onclick="setScreen('${t.id}')"
+                    class="flex flex-col items-center gap-0.5 py-0.5 transition-transform active:scale-95"
+                    style="color: ${act ? 'var(--cad-accent)' : 'var(--cad-text-secondary)'};">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="${act ? '2.2' : '1.7'}" viewBox="0 0 24 24">
+                      ${t.icon}
+                    </svg>
+                    <span class="text-[10px]" style="font-weight: ${act ? '600' : '500'};">${t.label}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="w-[118px] h-1 rounded-full mx-auto mt-2.5 opacity-25" style="background-color: var(--cad-text-primary);"></div>
+          </nav>
+        `}
+      `;
+
+      // Synchronise les boutons du sélecteur rapide au-dessus de l'iPhone
+      document.getElementById('screen-kind-badge').textContent = isSession ? 'Session plein écran' : 'Onglet principal';
+      document.querySelectorAll('.quick-scr-btn').forEach(btn => {
+        const active = btn.getAttribute('data-scr') === scr;
+        btn.style.backgroundColor = active ? 'var(--cad-accent)' : 'transparent';
+        btn.style.color = active ? 'var(--cad-accent-ink)' : 'var(--studio-muted)';
+      });
+    }
+
+    /* -------------------------------------------------------------------------
+       H. CONTRÔLEURS D'INTERACTION
+       ------------------------------------------------------------------------- */
+    function toggleTheme() {
+      state.dark = !state.dark;
+      document.body.classList.toggle('dark-mode', state.dark);
+      document.getElementById('theme-label').textContent = state.dark ? 'Mode Sombre' : 'Mode Clair';
+      renderPaletteTable();
+      renderPhone();
+    }
+
+    function setScreen(target) {
+      const isSess = target === 'dialogue' || target === 'prononciation';
+      const curIsTab = state.screen !== 'dialogue' && state.screen !== 'prononciation';
+      if (isSess && curIsTab) state.prevTab = state.screen;
+      else if (!isSess) state.prevTab = target;
+      state.screen = target;
+      renderPhone();
+    }
+
+    function exitSession() {
+      state.screen = state.prevTab || 'aujourdhui';
+      renderPhone();
+    }
+
+    function openRevSession() { state.revOpen = true; state.revFlipped = false; renderPhone(); }
+    function closeRevSession() { state.revOpen = false; renderPhone(); }
+    function flipCard() { state.revFlipped = !state.revFlipped; renderPhone(); }
+    function rateCard(lbl) {
+      state.revIdx = (state.revIdx + 1) % FLASHCARDS.length;
+      state.revFlipped = false;
+      if (lbl !== 'À revoir' && state.revRemaining > 1) state.revRemaining -= 1;
+      renderPhone();
+      showToast(`Carte notée « ${lbl} »`);
+    }
+
+    function selectDay(idx) { state.selectedDay = idx; renderPhone(); }
+
+    function toggleDlgTrans(id) {
+      state.dialogueTrans[id] = !state.dialogueTrans[id];
+      renderPhone();
+    }
+
+    function toggleDialogueMic() {
+      if (!state.dialogueRecording) {
+        state.dialogueRecording = true;
+        renderPhone();
+        showToast('Écoute vocale simulée…');
+      } else {
+        state.dialogueRecording = false;
+        if (state.dialogueTurn < DIALOGUE_NEXT.length) {
+          const nxt = DIALOGUE_NEXT[state.dialogueTurn];
+          const ts = Date.now();
+          state.dialogueMsgs.push(
+            { id: `u_${ts}`, role: 'user', speaker: 'Vous', es: nxt.userEs, fr: nxt.userFr },
+            { id: `o_${ts}`, role: 'other', speaker: 'Farmacéutica · Madrid', es: nxt.otherEs, fr: nxt.otherFr }
+          );
+          state.dialogueTurn += 1;
+          showToast('Réponse transcrite et envoyée');
+        } else {
+          showToast('Scénario terminé — bravo !');
+        }
+        renderPhone();
+        const scroller = document.getElementById('dialogue-scroller');
+        if (scroller) scroller.scrollTop = scroller.scrollHeight;
+      }
+    }
+
+    function selectPronToken(idx) {
+      state.pronSelectedIdx = idx;
+      renderPhone();
+    }
+
+    function triggerPronRecord() {
+      if (state.pronRecording) return;
+      state.pronRecording = true;
+      renderPhone();
+      setTimeout(() => {
+        state.pronRecording = false;
+        renderPhone();
+        showToast('Prise vocale analysée');
+      }, 950);
+    }
+
+    // Initialisation
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPaletteTable();
+      renderPhone();
+    });
+  </script>
+</body>
+</html>
