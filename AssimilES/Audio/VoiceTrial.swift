@@ -105,7 +105,7 @@ final class VoiceTrial: ObservableObject {
             speech.reset()
             await recorder.startRecording(key: key)
             phase = recorder.isRecording ? .recording
-                : .failed(recorder.micDenied ? "Micro non autorisé : Réglages → Assimil ES → Micro."
+                : .failed(recorder.micDenied ? "Micro non autorisé : Réglages → lalang → Micro."
                                              : "Enregistrement impossible.")
         }
     }
