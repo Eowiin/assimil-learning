@@ -13,11 +13,10 @@ Jusqu'ici, l'app gardait le bleu système et les boutons Liquid Glass
 
 1. **La maquette prime sur le style système.** On ne garde plus les composants système
    « tels quels » quand la maquette dit autre chose.
-2. **Liquid Glass seulement là où iOS le met lui-même** : la barre d'onglets, les
-   boutons de barre d'outils (« ✕ Quitter », réglages) et la barre basse flottante des
-   séances (micro, « Écouter » / « Répéter »), posée sur le fond papier. Les boutons
-   d'action principaux deviennent les pilules terracotta pleines de la maquette. Aucun
-   verre décoratif. On essaie, et on garde ce qui rend mieux sur l'iPhone.
+2. **Liquid Glass seulement là où les règles d'iOS l'imposent** : la barre d'onglets
+   native et les boutons de barre d'outils (« ✕ Quitter », réglages), que le système
+   dessine lui-même. Partout ailleurs, c'est la maquette : boutons pilules terracotta
+   pleins, barre basse des séances posée à plat sur le fond papier, aucun verre.
 3. **Les 4 onglets de la maquette** : Aujourd'hui, Parcours, Révision, Progrès.
    L'onglet Leçons disparaît : le contenu Assimil était appelé à partir une fois l'app
    ultime faite. Les séances (dialogue, prononciation, séance adaptative) s'ouvrent en
