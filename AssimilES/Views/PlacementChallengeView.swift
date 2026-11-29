@@ -34,17 +34,17 @@ struct ChallengeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Défi \(session.number) · niveau \(session.level)")
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("challenge-number")
                 Text(challenge.instruction)
-                    .font(.headline)
+                    .font(.sans(.headline))
                 Text(challenge.prompt)
-                    .font(.system(.title2, design: .serif))
+                    .font(.serif(.title2))
                     .accessibilityIdentifier("challenge-prompt")
                 TextField(challenge.type == .complete ? "Ce qui manque" : "Ta réponse en espagnol",
                           text: $answer, axis: .vertical)
-                    .font(.title3)
+                    .font(.serif(.title3))
                     .lineLimit(1...5)
                     .textInputAutocapitalization(.sentences)
                     // La correction automatique du français réécrirait l'espagnol.
@@ -93,7 +93,7 @@ struct ChallengeView: View {
                 .foregroundStyle(.red)
                 .multilineTextAlignment(.center)
             Text("Tes réponses sont gardées : rien n'est perdu.")
-                .font(.subheadline)
+                .font(.sans(.subheadline))
                 .foregroundStyle(.secondary)
             Button("Réessayer", systemImage: "arrow.clockwise") {
                 Task { await session.retry() }
@@ -139,7 +139,7 @@ struct PlacementResultView: View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Niveau \(proposed)")
-                        .font(.largeTitle.weight(.bold))
+                        .font(.serif(.largeTitle))
                         .accessibilityIdentifier("placement-proposed")
                     Text(calibration?.lowered == true
                          ? "Un cran sous celui des défis (\(calibration?.testedLevel ?? "")) : la conversation a "
@@ -179,11 +179,11 @@ struct PlacementResultView: View {
                     .accessibilityIdentifier("placement-level")
                     if let start = PlacementCompletion.previewStart(workingLevel: level, records: records, pack: pack) {
                         Text("Premier objectif : \(start.title)")
-                            .font(.subheadline)
+                            .font(.sans(.subheadline))
                     }
                     Text("Les objectifs des niveaux en dessous sont considérés comme acquis, sauf ceux que tu "
                          + "as ratés ici : ils reviendront dans les séances.")
-                        .font(.footnote)
+                        .font(.sans(.footnote))
                         .foregroundStyle(.secondary)
                 }
 
@@ -213,13 +213,13 @@ struct PlacementResultView: View {
         return VStack(alignment: .leading, spacing: 4) {
             Label(pack.objective(record.objectiveID)?.title ?? record.objectiveID,
                   systemImage: Self.symbol(record.verdict))
-                .font(.subheadline.weight(.semibold))
+                .font(.sans(.subheadline, .semibold))
                 .foregroundStyle(Self.color(record.verdict))
-            if let challenge { Text(challenge.prompt).font(.footnote).foregroundStyle(.secondary) }
+            if let challenge { Text(challenge.prompt).font(.sans(.footnote)).foregroundStyle(.secondary) }
             Text(record.answer.isEmpty ? "Sans réponse" : "« \(record.answer) »")
-                .font(.footnote)
+                .font(.sans(.footnote))
             Text(record.analysis)
-                .font(.footnote)
+                .font(.sans(.footnote))
                 .foregroundStyle(.secondary)
         }
     }

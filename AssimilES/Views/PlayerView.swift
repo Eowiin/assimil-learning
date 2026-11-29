@@ -128,7 +128,7 @@ struct PlayerView: View {
                     ForEach(rows) { row in
                         if spansSeveralLessons, row.startsNewLesson {
                             Text("Leçon \(row.step.lessonNumber)")
-                                .font(.caption.weight(.semibold))
+                                .font(.sans(.caption, .semibold))
                                 .foregroundStyle(.secondary)
                                 .padding(.top, 10)
                         }
@@ -144,11 +144,11 @@ struct PlayerView: View {
 
                     if rows.isEmpty {
                         Text(emptyMessage)
-                            .font(.footnote)
+                            .font(.sans(.footnote))
                             .foregroundStyle(.secondary)
                     } else if missingTextNotice {
                         Text("Texte non encore saisi pour cette leçon — l'audio fonctionne normalement.")
-                            .font(.footnote)
+                            .font(.sans(.footnote))
                             .foregroundStyle(.secondary)
                             .padding(.top, 8)
                     }
@@ -176,13 +176,13 @@ struct PlayerView: View {
         case .title:
             Text(LessonTextStore.text(for: row.step.lessonNumber)?.titleES
                  ?? "Leçon \(row.step.lessonNumber)")
-                .font(.title.weight(.bold))
+                .font(.serif())
                 .foregroundStyle(isCurrent ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .padding(.bottom, 4)
 
         case .exerciseIntro:
             Text("Exercice")
-                .font(.headline)
+                .font(.sans(.headline))
                 .foregroundStyle(isCurrent ? StudyStyle.accent : .secondary)
                 .padding(.top, 6)
 
@@ -230,7 +230,7 @@ struct PlayerView: View {
                     }
                     Spacer()
                 }
-                .font(.footnote.weight(.medium))
+                .font(.sans(.footnote, .medium))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
 
@@ -245,7 +245,7 @@ struct PlayerView: View {
                 Spacer(minLength: 0)
                 Button { player.previousOrReplay() } label: {
                     Image(systemName: "backward.end.fill")
-                        .font(.title2)
+                        .font(.serif(.title2))
                         .frame(width: 52, height: 52)
                 }
                 // Relance la phrase en cours, ou la précédente si elle vient de
@@ -255,19 +255,18 @@ struct PlayerView: View {
                 Spacer(minLength: 0)
                 Button { trial.isOpen ? resumeAfterTrial() : player.togglePlayPause() } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.title.weight(.semibold))
-                        .frame(width: 44, height: 44)
+                        .font(.title)
+                        .foregroundStyle(.white)
+                        .frame(width: 58, height: 58)
+                        .background(StudyStyle.button, in: Circle())
                 }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .tint(StudyStyle.button)
+                .buttonStyle(.plain)
                 .accessibilityLabel(player.isPlaying ? "Mettre en pause" : "Lire")
                 .accessibilityIdentifier("play-pause")
                 Spacer(minLength: 0)
                 Button { player.nextSentence() } label: {
                     Image(systemName: "forward.end.fill")
-                        .font(.title2)
+                        .font(.serif(.title2))
                         .frame(width: 52, height: 52)
                 }
                 .accessibilityLabel("Phrase suivante")
@@ -305,7 +304,7 @@ struct PlayerView: View {
             }
         } label: {
             Text("\(player.rate, format: .number.precision(.fractionLength(0...2)))×")
-                .font(.subheadline.weight(.semibold))
+                .font(.sans(.subheadline, .semibold))
                 .monospacedDigit()
         }
         .accessibilityLabel("Vitesse de lecture")
@@ -324,15 +323,14 @@ struct PlayerView: View {
         } else {
             Button(action: action.perform) {
                 Label(action.title, systemImage: action.symbol)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.sans(.subheadline, .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .frame(maxWidth: .infinity)
             }
-            // En verre clair tant que la piste joue : l'étape suivante est à portée,
+            // En pilule cernée tant que la piste joue : l'étape suivante est à portée,
             // sans prendre le pas sur le transport. Elle passe en avant à la fin.
-            .buttonStyle(.glass)
-            .controlSize(.large)
+            .buttonStyle(StudySecondaryButtonStyle(fullWidth: true))
             .accessibilityIdentifier("stage-action")
         }
     }
@@ -465,17 +463,15 @@ private struct VoiceTrialPanel: View {
                 Button(action: onResume) {
                     Label("Reprendre", systemImage: "play.fill")
                 }
-                .buttonStyle(.glassProminent)
-                .tint(StudyStyle.button)
+                .buttonStyle(StudyPrimaryButtonStyle(compact: true))
                 .disabled(trial.isRecording)
                 .accessibilityIdentifier("voice-resume")
             }
-            .buttonStyle(.glass)
-            .controlSize(.small)
+            .buttonStyle(StudySecondaryButtonStyle(compact: true))
             .lineLimit(1)
         }
         .padding(14)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 
@@ -484,22 +480,22 @@ private struct VoiceTrialPanel: View {
         switch trial.phase {
         case .ready:
             Text("Touche le micro et dis la phrase.")
-                .font(.subheadline)
+                .font(.sans(.subheadline))
                 .foregroundStyle(.secondary)
         case .recording:
             Label("J'écoute… touche ■ quand tu as fini.", systemImage: "waveform")
-                .font(.subheadline.weight(.medium))
+                .font(.sans(.subheadline, .medium))
                 .foregroundStyle(.red)
         case .analysing:
             HStack(spacing: 8) {
                 ProgressView()
                 Text(trial.speech.status == .installingModel ? "Installation du modèle espagnol…" : "Reconnaissance…")
             }
-            .font(.subheadline)
+            .font(.sans(.subheadline))
             .foregroundStyle(.secondary)
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle")
-                .font(.subheadline)
+                .font(.sans(.subheadline))
                 .foregroundStyle(.orange)
         case .done:
             VStack(alignment: .leading, spacing: 6) {
@@ -507,14 +503,14 @@ private struct VoiceTrialPanel: View {
                     FlowText(verdicts: trial.verdicts)
                 }
                 Text([trial.understoodLabel, trial.intonation?.verdict].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption)
+                    .font(.sans(.caption))
                     .foregroundStyle(.secondary)
                 if let intonation = trial.intonation {
                     IntonationChart(intonation: intonation)
                         .padding(.top, 4)
                 } else if trial.intonationFailed {
                     Label("Pas assez de voix pour lire la mélodie.", systemImage: "waveform.slash")
-                        .font(.caption)
+                        .font(.sans(.caption))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -544,7 +540,7 @@ private struct SentenceRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(step.sentenceNumber.map(String.init) ?? "–")
-                .font(.caption.monospacedDigit())
+                .font(.sans(.caption).monospacedDigit())
                 .foregroundStyle(.tertiary)
                 .frame(width: 18, alignment: .trailing)
 
@@ -555,7 +551,7 @@ private struct SentenceRow: View {
 
                 if isCurrent, let pron = text?.pron {
                     Text(pron)
-                        .font(.callout)
+                        .font(.sans(.callout))
                         .foregroundStyle(.secondary)
                 }
                 if showTranslation, let fr = text?.fr {
@@ -565,7 +561,7 @@ private struct SentenceRow: View {
                 }
                 if isCurrent, let note = text?.note {
                     Text(note)
-                        .font(.footnote)
+                        .font(.sans(.footnote))
                         .foregroundStyle(.secondary)
                         .padding(.top, 2)
                 }

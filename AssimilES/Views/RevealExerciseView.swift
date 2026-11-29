@@ -48,8 +48,8 @@ struct RevealExerciseView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(heading).font(.title3.weight(.bold))
-                    Text(instruction).font(.subheadline).foregroundStyle(.secondary)
+                    Text(heading).font(.serif(.title3))
+                    Text(instruction).font(.sans(.subheadline)).foregroundStyle(.secondary)
                 }
 
                 if let notice = content.notice {
@@ -80,7 +80,7 @@ struct RevealExerciseView: View {
                     } label: {
                         Label("Écouter et répéter la leçon \(listenLesson)", systemImage: "headphones")
                     }
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
                 }
             }
             .padding(20)
@@ -111,7 +111,7 @@ struct RevealExerciseView: View {
             stepper(index)
             if allDone {
                 Label("Toutes les phrases sont faites", systemImage: "checkmark.circle.fill")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.sans(.subheadline, .semibold))
                     .foregroundStyle(StudyStyle.accent)
             }
             card(item, large: true)
@@ -158,7 +158,7 @@ struct RevealExerciseView: View {
                     }
                 }
                 Text("Phrase \(index + 1) sur \(items.count)")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.sans(.caption)).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Phrase \(index + 1) sur \(items.count)")
@@ -187,7 +187,7 @@ struct RevealExerciseView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text("\(item.n)")
-                    .font(.caption.monospacedDigit())
+                    .font(.sans(.caption).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .frame(width: 18, alignment: .trailing)
                 Text(item.prompt ?? promptFallback)
@@ -236,7 +236,7 @@ struct RevealExerciseView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(item.answer ?? "Corrigé pas encore importé : vérifie dans le livre.")
-                    .font(.body.weight(item.answer == nil ? .regular : .medium))
+                    .font(.sans().weight(item.answer == nil ? .regular : .medium))
                     .foregroundStyle(item.answer == nil ? .secondary : StudyStyle.accent)
                 Spacer(minLength: 0)
                 if !clipIsPrompt, item.clip != nil {
@@ -280,18 +280,18 @@ struct RevealExerciseView: View {
         if spoken.isIdentical {
             Label(verdictIsAutomatic ? "Identique à l'espagnol attendu" : "Identique au corrigé",
                   systemImage: "checkmark.seal.fill")
-                .font(.subheadline.weight(.semibold))
+                .font(.sans(.subheadline, .semibold))
                 .foregroundStyle(StudyStyle.accent)
                 .accessibilityIdentifier("spoken-identical")
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Entendu").font(.caption).foregroundStyle(.secondary)
-                    Text("« \(spoken.heard) »").font(.callout).italic()
+                    Text("Entendu").font(.sans(.caption)).foregroundStyle(.secondary)
+                    Text("« \(spoken.heard) »").font(.sans(.callout)).italic()
                 }
                 FlowText(verdicts: spoken.words)
                 Text(differenceHint(expected))
-                    .font(.caption)
+                    .font(.sans(.caption))
                     .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
@@ -325,6 +325,7 @@ struct RevealExerciseView: View {
                 .frame(maxWidth: .infinity, minHeight: 34)
         }
         .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
         .tint(recording ? .red : StudyStyle.button)
         .disabled(listener.isBusy && !recording)
         .accessibilityIdentifier("answer-mic-\(item.n)")
@@ -335,16 +336,16 @@ struct RevealExerciseView: View {
         switch listener.phase {
         case .recording(let current) where current == key:
             Label("J'écoute… dis ta réponse, puis touche Terminer.", systemImage: "waveform")
-                .font(.caption).foregroundStyle(.red)
+                .font(.sans(.caption)).foregroundStyle(.red)
         case .recognizing(let current) where current == key:
             HStack(spacing: 8) { ProgressView(); Text("Reconnaissance…") }
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.sans(.caption)).foregroundStyle(.secondary)
         case .installingModel(let current) where current == key:
             HStack(spacing: 8) { ProgressView(); Text("Installation du modèle de reconnaissance, une seule fois…") }
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.sans(.caption)).foregroundStyle(.secondary)
         case .failed(let current, let message) where current == key:
             Label(message, systemImage: "exclamationmark.triangle")
-                .font(.caption).foregroundStyle(.orange)
+                .font(.sans(.caption)).foregroundStyle(.orange)
         default:
             EmptyView()
         }
@@ -376,7 +377,7 @@ struct RevealExerciseView: View {
             progress.setReveal(stage, item.n, updated)
         } label: {
             Text(title)
-                .font(.subheadline.weight(chosen ? .semibold : .regular))
+                .font(.sans(.subheadline).weight(chosen ? .semibold : .regular))
                 .frame(maxWidth: .infinity, minHeight: 32)
         }
         .buttonStyle(.bordered)

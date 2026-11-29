@@ -31,19 +31,19 @@ struct AutomationBlockContent: View {
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: done ? "checkmark.circle.fill" : part.symbol)
-                    .font(.title2)
+                    .font(.serif(.title2))
                     .foregroundStyle(StudyStyle.accent)
                     .frame(width: 44, height: 44)
                     .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(part.title).font(.headline)
-                    Text(state.detail).font(.caption).foregroundStyle(.secondary)
+                    Text(part.title).font(.sans(.headline))
+                    Text(state.detail).font(.sans(.caption)).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 if state.openable {
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.sans(.footnote, .semibold))
                         .foregroundStyle(.tertiary)
                 }
             }
@@ -162,7 +162,7 @@ struct WritingView: View {
             // Le clavier cache le bas de l'écran : le compteur reste en vue au-dessus.
             ToolbarItemGroup(placement: .keyboard) {
                 Text("\(count) / \(range.upperBound)")
-                    .font(.footnote.weight(.semibold))
+                    .font(.sans(.footnote, .semibold))
                     .monospacedDigit()
                     .fixedSize()
                     .foregroundStyle(countColor)
@@ -195,12 +195,12 @@ struct WritingView: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(prompt)
-                        .font(.headline)
+                        .font(.sans(.headline))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("writing-prompt")
                     if let objective {
                         Text(objective.rule)
-                            .font(.subheadline)
+                            .font(.sans(.subheadline))
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -226,7 +226,7 @@ struct WritingView: View {
                     .frame(maxWidth: .infinity)
                 case .failed(let reason):
                     Text(reason)
-                        .font(.subheadline)
+                        .font(.sans(.subheadline))
                         .foregroundStyle(.red)
                     send(label: "Réessayer")
                 case .editing, .reviewed:
@@ -243,7 +243,7 @@ struct WritingView: View {
         let tooLong = count > range.upperBound
         return Text(tooLong ? "\(count) mots · un peu long, vise \(range.upperBound) au plus"
                             : "\(count) mot\(count > 1 ? "s" : "") · vise \(range.lowerBound) à \(range.upperBound)")
-            .font(.footnote.weight(.medium))
+            .font(.sans(.footnote, .medium))
             .monospacedDigit()
             .foregroundStyle(countColor)
             .accessibilityIdentifier("writing-count")

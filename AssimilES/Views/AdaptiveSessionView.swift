@@ -28,7 +28,7 @@ struct AdaptiveSessionView: View {
                 if blocks.isDone {
                     Label("Cycle fait. Un autre t'attend sur l'accueil si tu as le temps.",
                           systemImage: "checkmark.seal.fill")
-                        .font(.headline)
+                        .font(.sans(.headline))
                         .foregroundStyle(StudyStyle.accent)
                         .accessibilityIdentifier("adaptive-done")
                 }
@@ -70,25 +70,25 @@ struct AdaptiveSessionView: View {
         VStack(alignment: .leading, spacing: 6) {
             if let objective {
                 Text((session.cycle > 1 ? "Objectif repris · " : "Objectif · ") + objective.level)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.sans(.subheadline, .semibold))
                     .foregroundStyle(.secondary)
                 Text(objective.title)
-                    .font(.title2.weight(.bold))
+                    .font(.serif(.title2))
                     .accessibilityIdentifier("adaptive-objective")
             } else {
                 Text("Tous les objectifs sont acquis")
-                    .font(.title2.weight(.bold))
+                    .font(.serif(.title2))
             }
             if let theme {
                 Label(theme.fr, systemImage: "text.book.closed")
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
                     .foregroundStyle(.secondary)
             }
             if !session.newLemmas.isEmpty {
                 Label(session.cycle > 1 ? "Les \(session.newLemmas.count) mots du jour, repris"
                                         : "\(session.newLemmas.count) mots nouveaux",
                       systemImage: "sparkles")
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
                     .foregroundStyle(.secondary)
             }
         }
@@ -101,19 +101,19 @@ struct AdaptiveSessionView: View {
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: Self.symbol(block, blocks: blocks))
-                    .font(.title2)
+                    .font(.serif(.title2))
                     .foregroundStyle(isNext || blocks.completed[block] != nil ? StudyStyle.accent : .secondary)
                     .frame(width: 32)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(block.title).font(.headline)
+                    Text(block.title).font(.sans(.headline))
                     Text(Self.detail(block, blocks: blocks))
-                        .font(.caption)
+                        .font(.sans(.caption))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 if isNext {
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.sans(.footnote, .semibold))
                         .foregroundStyle(.tertiary)
                 }
             }

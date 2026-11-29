@@ -113,18 +113,18 @@ struct SurgeryBlockContent: View {
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: done ? "checkmark.circle.fill" : part.symbol)
-                    .font(.title2)
+                    .font(.serif(.title2))
                     .foregroundStyle(StudyStyle.accent)
                     .frame(width: 44, height: 44)
                     .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(part.title).font(.headline)
-                    Text(state.detail).font(.caption).foregroundStyle(.secondary)
+                    Text(part.title).font(.sans(.headline))
+                    Text(state.detail).font(.sans(.caption)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
                 if state.openable {
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.sans(.footnote, .semibold))
                         .foregroundStyle(.tertiary)
                 }
             }
@@ -199,10 +199,10 @@ struct MicroLessonView: View {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Objectif · \(objective.level)")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.sans(.subheadline, .semibold))
                         .foregroundStyle(.secondary)
                     Text(objective.title)
-                        .font(.title2.weight(.bold))
+                        .font(.serif(.title2))
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(lesson.lines.enumerated()), id: \.offset) { _, line in
@@ -214,7 +214,7 @@ struct MicroLessonView: View {
                 }
                 .accessibilityIdentifier("microlesson-lines")
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Exemples").font(.headline)
+                    Text("Exemples").font(.sans(.headline))
                     ForEach(Array(lesson.examples.enumerated()), id: \.offset) { index, example in
                         HStack(alignment: .top, spacing: 4) {
                             Button {
@@ -222,13 +222,13 @@ struct MicroLessonView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(example.es)
-                                        .font(.system(.title3, design: .serif))
+                                        .font(.serif(.title3))
                                         .foregroundStyle(.primary)
                                     if revealed.contains(index) {
                                         Text(example.fr).foregroundStyle(.secondary)
                                     } else {
                                         Label("Traduction", systemImage: "eye")
-                                            .font(.caption)
+                                            .font(.sans(.caption))
                                             .foregroundStyle(.secondary)
                                     }
                                 }

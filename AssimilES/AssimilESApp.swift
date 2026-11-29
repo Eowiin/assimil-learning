@@ -34,6 +34,19 @@ struct AssimilESApp: App {
                                         in: container.mainContext)
         // La voix des phrases du bloc 1 d'une voix d'avant ne se rejoue plus (étape 5c).
         VoiceCache.purgeOtherVersions()
+        Self.styleNavigationTitles()
+    }
+
+    /// Les titres des barres de navigation en Fraunces, comme ceux de la maquette.
+    /// SwiftUI n'a pas de réglage pour eux : ils passent par UIKit.
+    private static func styleNavigationTitles() {
+        let bar = UINavigationBar.appearance()
+        if let large = UIFont(name: "Fraunces-SemiBold", size: 34) {
+            bar.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: large)]
+        }
+        if let inline = UIFont(name: "Fraunces-SemiBold", size: 17) {
+            bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: inline)]
+        }
     }
 
     /// Chaque entité ajoutée (`DailySession`, `CourseAnchor`, puis `Card`,
@@ -46,6 +59,8 @@ struct AssimilESApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .font(.sans())
+                .tint(StudyStyle.accent)
                 .environmentObject(player)
                 .environmentObject(settings)
                 .environmentObject(clock)

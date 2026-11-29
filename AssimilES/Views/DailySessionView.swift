@@ -290,8 +290,8 @@ struct DailySessionView: View {
                     validated(plan)
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Fin de séance").font(.title2.weight(.bold))
-                        Text(summary(plan)).font(.subheadline).foregroundStyle(.secondary)
+                        Text("Fin de séance").font(.serif(.title2))
+                        Text(summary(plan)).font(.sans(.subheadline)).foregroundStyle(.secondary)
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(plan.stages.filter { $0 != .finish }) { stage in
@@ -304,7 +304,7 @@ struct DailySessionView: View {
                                         .foregroundStyle(done ? StudyStyle.accent : .secondary)
                                     Text(stage.title)
                                     if progress.doneInBook.contains(stage) {
-                                        Text("dans le livre").font(.caption).foregroundStyle(.secondary)
+                                        Text("dans le livre").font(.sans(.caption)).foregroundStyle(.secondary)
                                     }
                                     Spacer()
                                 }
@@ -326,7 +326,7 @@ struct DailySessionView: View {
                         .accessibilityIdentifier("validate-session")
                     } else {
                         Text("Il reste des étapes à faire avant de valider la séance.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.sans(.footnote)).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -341,24 +341,24 @@ struct DailySessionView: View {
         let tomorrow = tomorrowPlan()
         VStack(alignment: .leading, spacing: 8) {
             Label("Séance terminée pour aujourd'hui", systemImage: "checkmark.seal.fill")
-                .font(.title2.weight(.bold))
+                .font(.serif(.title2))
                 .foregroundStyle(StudyStyle.accent)
                 .accessibilityIdentifier("session-done")
-            Text(summary(plan)).font(.subheadline).foregroundStyle(.secondary)
+            Text(summary(plan)).font(.sans(.subheadline)).foregroundStyle(.secondary)
         }
         VStack(alignment: .leading, spacing: 14) {
             if let tomorrow {
                 Text(TomorrowText.describe(tomorrow, after: plan))
-                    .font(.headline)
+                    .font(.sans(.headline))
             } else {
-                Text("C'était la dernière séance du parcours.").font(.headline)
+                Text("C'était la dernière séance du parcours.").font(.sans(.headline))
             }
             if isValidatedToday {
                 Toggle("Retravailler cette leçon demain", isOn: Binding(
                     get: { session.repeatTomorrow },
                     set: { store.setRepeatTomorrow(session, $0) }))
                 Text("En cas de difficulté, demain reprend la même séance au lieu de passer à la suivante.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.sans(.caption)).foregroundStyle(.secondary)
             }
         }
         .studySection()
@@ -419,7 +419,7 @@ struct StageFooter: View {
     var body: some View {
         VStack(spacing: 8) {
             if let hint, !enabled {
-                Text(hint).font(.caption).foregroundStyle(.secondary)
+                Text(hint).font(.sans(.caption)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
             Button(action: action) {
@@ -440,7 +440,7 @@ struct BookNotice: View {
 
     var body: some View {
         Label(text, systemImage: "book")
-            .font(.subheadline)
+            .font(.sans(.subheadline))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
@@ -462,7 +462,7 @@ struct BookConfirmation: View {
                     .foregroundStyle(StudyStyle.accent)
                 Spacer()
                 Button("Annuler") { progress.doneInBook.remove(stage) }
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
             }
         } else {
             Button {
@@ -495,9 +495,9 @@ struct ComprehensionView: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(lesson.isReview ? "Révision hebdomadaire · leçon \(lesson.number)" : "Leçon \(lesson.number)")
-                        .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        .font(.sans(.caption, .medium)).foregroundStyle(.secondary)
                     Text(text?.titleES ?? "Leçon \(lesson.number)")
-                        .font(.title2.weight(.bold))
+                        .font(.serif(.title2))
                     if let french = text?.titleFR {
                         Text(french).foregroundStyle(.secondary)
                     }
@@ -512,7 +512,7 @@ struct ComprehensionView: View {
                 }
 
                 if lesson.isReview {
-                    Text("Dialogue de révision").font(.headline).padding(.top, 4)
+                    Text("Dialogue de révision").font(.sans(.headline)).padding(.top, 4)
                 }
 
                 ForEach(lesson.dialogue, id: \.self) { clip in
@@ -528,14 +528,14 @@ struct ComprehensionView: View {
     @ViewBuilder
     private var reviewSummary: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Synthèse de la semaine").font(.headline)
+            Text("Synthèse de la semaine").font(.sans(.headline))
             if case .available = reviewContent, let sections = text?.review?.sections {
                 ForEach(Array(sections.enumerated()), id: \.offset) { _, section in
                     VStack(alignment: .leading, spacing: 4) {
                         if let title = section.title {
-                            Text(title).font(.subheadline.weight(.semibold))
+                            Text(title).font(.sans(.subheadline, .semibold))
                         }
-                        Text(section.text).font(.callout)
+                        Text(section.text).font(.sans(.callout))
                     }
                 }
             } else if let notice = reviewContent.notice {
@@ -549,22 +549,22 @@ struct ComprehensionView: View {
         let line = text?.sentence(n)
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(n)")
-                .font(.caption.monospacedDigit())
+                .font(.sans(.caption).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(width: 18, alignment: .trailing)
             VStack(alignment: .leading, spacing: 6) {
                 Text(line?.es ?? "Phrase \(n)")
-                    .font(.title3)
+                    .font(.serif(.title3))
                     .foregroundStyle(line == nil ? .secondary : .primary)
                 if let pron = line?.pron, !pron.isEmpty {
-                    Text(pron).font(.caption).foregroundStyle(.secondary)
+                    Text(pron).font(.sans(.caption)).foregroundStyle(.secondary)
                 }
                 if let fr = line?.fr, !fr.isEmpty {
-                    Text(fr).font(.callout).foregroundStyle(.secondary)
+                    Text(fr).font(.sans(.callout)).foregroundStyle(.secondary)
                 }
                 if let note = line?.note, !note.isEmpty {
                     Text(note)
-                        .font(.caption)
+                        .font(.sans(.caption))
                         .padding(10)
                         .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 10))
                 }

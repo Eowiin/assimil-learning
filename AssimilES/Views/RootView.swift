@@ -165,15 +165,15 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(session.cycle > 1 ? "Séance adaptative · cycle \(session.cycle)" : "Séance adaptative")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.sans(.subheadline, .semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
                     Text(Self.adaptiveProgress(session.blocks))
-                        .font(.subheadline)
+                        .font(.sans(.subheadline))
                         .foregroundStyle(.secondary)
                 }
                 Text(session.objectiveID.flatMap(pack.objective)?.title ?? "Tous les objectifs sont acquis")
-                    .font(.headline)
+                    .font(.sans(.headline))
                     .multilineTextAlignment(.leading)
                 ProgressView(value: Double(StudyBlock.allCases.filter(session.blocks.isSettled).count),
                              total: Double(StudyBlock.allCases.count))
@@ -198,11 +198,11 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Vocabulaire")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.sans(.subheadline, .semibold))
                         .foregroundStyle(.secondary)
                     Spacer()
                     Text(frontier.wordsLabel)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.sans(.subheadline, .semibold))
                         .monospacedDigit()
                         .accessibilityIdentifier("frontier-words")
                 }
@@ -210,7 +210,7 @@ struct TodayView: View {
                     .tint(StudyStyle.accent)
                 if let coverage = frontier.coverageLabel {
                     Text(coverage)
-                        .font(.footnote)
+                        .font(.sans(.footnote))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("frontier-coverage")
                 }
@@ -238,16 +238,16 @@ struct TodayView: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Aujourd'hui")
-                    .font(.largeTitle.weight(.bold))
+                    .font(.serif(.largeTitle))
                     .accessibilityAddTraits(.isHeader)
                 Text(clock.today.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
                     .foregroundStyle(.secondary)
             }
             Spacer()
             Label("\(streak)", systemImage: "flame.fill")
                 .labelStyle(.titleAndIcon)
-                .font(.title2.weight(.semibold))
+                .font(.serif(.title2))
                 .monospacedDigit()
                 .foregroundStyle(streak > 0 ? AnyShapeStyle(.orange) : AnyShapeStyle(.tertiary))
                 .accessibilityElement(children: .ignore)
@@ -270,16 +270,16 @@ struct TodayView: View {
                     let today = Calendar.current.isDate(date, inSameDayAs: clock.today)
                     VStack(spacing: 5) {
                         Text(date, format: .dateTime.weekday(.narrow))
-                            .font(.caption2.weight(today ? .bold : .regular))
+                            .font(.sans(.caption2).weight(today ? .bold : .regular))
                             .foregroundStyle(.secondary)
                         ZStack {
                             Circle().fill(studied ? StudyStyle.button : StudyStyle.surface)
                             Circle().strokeBorder(today ? StudyStyle.accent : .clear, lineWidth: 1.5)
                             if studied {
-                                Image(systemName: "checkmark").font(.caption2.weight(.bold)).foregroundStyle(.white)
+                                Image(systemName: "checkmark").font(.sans(.caption2, .bold)).foregroundStyle(.white)
                             } else {
                                 Text(date, format: .dateTime.day())
-                                    .font(.caption2.weight(today ? .bold : .medium))
+                                    .font(.sans(.caption2).weight(today ? .bold : .medium))
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.5)
                                     .padding(2)
@@ -321,10 +321,10 @@ struct TodayView: View {
             case .courseComplete:
                 VStack(alignment: .leading, spacing: 8) {
                     Label("Parcours terminé", systemImage: "checkmark.seal.fill")
-                        .font(.headline).foregroundStyle(StudyStyle.accent)
+                        .font(.sans(.headline)).foregroundStyle(StudyStyle.accent)
                     Text("Les \(manifest.lessonCount) leçons et leur deuxième vague sont faites. "
                          + "Elles restent toutes accessibles dans l’onglet Leçons.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.sans(.subheadline)).foregroundStyle(.secondary)
                 }
             }
         }
@@ -339,16 +339,16 @@ struct TodayView: View {
             LessonCover(number: number)
             VStack(alignment: .leading, spacing: 5) {
                 Text(caption(plan))
-                    .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    .font(.sans(.caption, .medium)).foregroundStyle(.secondary)
                 Text(text?.titleES ?? "Leçon \(number)")
-                    .font(.title3.weight(.bold))
+                    .font(.serif(.title3))
                     .fixedSize(horizontal: false, vertical: true)
                 if let french = text?.titleFR {
-                    Text(french).font(.subheadline).foregroundStyle(.secondary)
+                    Text(french).font(.sans(.subheadline)).foregroundStyle(.secondary)
                 }
                 if plan.newLesson != nil, let wave = plan.waveLesson {
                     Text("Deuxième vague : leçon \(wave)")
-                        .font(.caption).foregroundStyle(StudyStyle.accent)
+                        .font(.sans(.caption)).foregroundStyle(StudyStyle.accent)
                 }
             }
         }
@@ -383,7 +383,7 @@ struct TodayView: View {
                 }
             }
             Text(label)
-                .font(.caption)
+                .font(.sans(.caption))
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .ignore)
@@ -406,7 +406,7 @@ struct TodayView: View {
     private func done(_ session: DailySession, plan: DailyPlan, tomorrow: DailyPlan?) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Label("Séance terminée pour aujourd’hui", systemImage: "checkmark.seal.fill")
-                .font(.headline)
+                .font(.sans(.headline))
                 .foregroundStyle(StudyStyle.accent)
                 .accessibilityIdentifier("today-done")
             HStack(spacing: 14) {
@@ -414,22 +414,22 @@ struct TodayView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     if let tomorrow {
                         Text(TomorrowText.describe(tomorrow, after: plan))
-                            .font(.subheadline.weight(.semibold))
+                            .font(.sans(.subheadline, .semibold))
                             .accessibilityIdentifier("tomorrow")
                     } else {
                         Text("C’était la dernière séance du parcours.")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.sans(.subheadline, .semibold))
                     }
                     Text(plan.newLesson.map { "Leçon \($0) validée" } ?? "Deuxième vague validée")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.sans(.caption)).foregroundStyle(.secondary)
                 }
             }
             Toggle("Retravailler cette leçon demain", isOn: Binding(
                 get: { session.repeatTomorrow },
                 set: { store.setRepeatTomorrow(session, $0) }))
-                .font(.subheadline)
+                .font(.sans(.subheadline))
             Button("Revoir la séance") { openedSession = session }
-                .font(.subheadline)
+                .font(.sans(.subheadline))
         }
     }
 
@@ -454,7 +454,7 @@ struct TodayView: View {
                                    detail: Self.vocabDetail(due: counts.due, new: counts.new),
                                    symbol: "character.book.closed")
                         Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
+                            .font(.sans(.footnote, .semibold))
                             .foregroundStyle(.tertiary)
                     }
                     .contentShape(Rectangle())
@@ -481,7 +481,7 @@ struct TodayView: View {
                     reviewsRow(title: "Test de niveau", detail: placementDetail(language: pack.language),
                                symbol: "chart.bar.xaxis.ascending")
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.sans(.footnote, .semibold))
                         .foregroundStyle(.tertiary)
                 }
                 .contentShape(Rectangle())
@@ -511,7 +511,7 @@ struct TodayView: View {
                                detail: "Cinq phrases, tes sons corrigés",
                                symbol: "mouth")
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.sans(.footnote, .semibold))
                         .foregroundStyle(.tertiary)
                 }
                 .contentShape(Rectangle())
@@ -534,7 +534,7 @@ struct TodayView: View {
                                detail: "Parler en espagnol avec l'IA",
                                symbol: "bubble.left.and.text.bubble.right")
                     Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
+                        .font(.sans(.footnote, .semibold))
                         .foregroundStyle(.tertiary)
                 }
                 .contentShape(Rectangle())
@@ -555,12 +555,12 @@ struct TodayView: View {
     private func reviewsRow(title: String, detail: String, symbol: String) -> some View {
         HStack(spacing: 14) {
             Image(systemName: symbol)
-                .font(.title2).foregroundStyle(StudyStyle.accent)
+                .font(.serif(.title2)).foregroundStyle(StudyStyle.accent)
                 .frame(width: 44, height: 44)
                 .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline)
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(title).font(.sans(.headline))
+                Text(detail).font(.sans(.caption)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
         }
@@ -591,7 +591,7 @@ struct CoursePositionSheet: View {
                         Text("Leçon \(lesson) sur \(manifest.lessonCount)")
                     }
                     Text(LessonTextStore.text(for: lesson)?.titleES ?? "")
-                        .font(.title3.weight(.semibold))
+                        .font(.serif(.title3))
                 } footer: {
                     Text("La séance du jour repartira de cette leçon. Une séance commencée et non validée "
                          + "sera abandonnée ; les séances déjà validées restent acquises.")
