@@ -205,8 +205,8 @@ struct StudyBlockProgressTests {
         StudySessionProgress.complete(.automation, seconds: 900, in: session, at: Fixture.date(day: 1, hour: 11))
         #expect(session.completedAt == Fixture.date(day: 1, hour: 11))
         #expect(session.blocks.seconds[.conversation] == 420)
-        #expect(AdaptiveSessionView.detail(.absorption, blocks: session.blocks) == "Passé")
-        #expect(AdaptiveSessionView.detail(.surgery, blocks: session.blocks) == "Fait · 10 min")
+        #expect(TodayView.blockDetail(.absorption, blocks: session.blocks) == "Passé")
+        #expect(TodayView.blockDetail(.surgery, blocks: session.blocks) == "Fait · 10 min")
     }
 
     @Test("Une partie de bloc se coche une fois, et se relit")
