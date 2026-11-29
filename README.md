@@ -980,9 +980,9 @@ Le projet utilise les *synchronized file groups* de Xcode 16+ : tout fichier
 ajouté sous `AssimilES/` est pris en compte sans toucher au projet.
 
 **La lecture en arrière-plan tient à `AssimilES-Info.plist`**, à la racine et non
-sous `AssimilES/` (le groupe synchronisé le copierait dans l'app en plus). Il ne
-contient que `UIBackgroundModes = audio` ; Xcode le fusionne avec l'Info.plist
-qu'il génère. Le réglage `INFOPLIST_KEY_UIBackgroundModes` qui le déclarait avant
+sous `AssimilES/` (le groupe synchronisé le copierait dans l'app en plus). Il
+contient `UIBackgroundModes = audio` et `UIAppFonts` (les polices de `AssimilES/Fonts/`) ;
+Xcode le fusionne avec l'Info.plist qu'il génère. Le réglage `INFOPLIST_KEY_UIBackgroundModes` qui le déclarait avant
 n'existe pas : Xcode l'ignorait sans rien dire, et l'iPhone suspendait l'app dès
 le retour à l'accueil. Le simulateur, lui, continuait de jouer — c'est sur
 l'appareil que ça se vérifie :
@@ -990,6 +990,12 @@ l'appareil que ça se vérifie :
 ```bash
 plutil -p <chemin>/AssimilES.app/Info.plist | grep -A2 UIBackgroundModes
 ```
+
+**Les polices** de la refonte « Cadence » (`docs/refonte-cadence.md`) sont des
+instances statiques des polices variables de Google Fonts (licence OFL, jointe dans
+`AssimilES/Fonts/`) : Fraunces (opsz 28, SOFT 0, WONK 0), DM Sans (opsz 14) et
+JetBrains Mono, fixées avec `fontTools varLib.instancer`. iOS applique mal une graisse à
+une police variable embarquée. Une police ajoutée se déclare aussi dans `UIAppFonts`.
 
 Le journal audio (`AudioLog` : lecture, pauses, passages en arrière-plan,
 interruptions, changements de sortie) se lit dans Console.app, sous-système

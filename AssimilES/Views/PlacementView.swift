@@ -110,7 +110,7 @@ struct PlacementView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Tes sons")
-                    .font(.title2.weight(.bold))
+                    .font(.serif(.title2))
                 Text("Lis \(pack.soundSentences.count) phrases à voix haute, une fois chacune, sans t'appliquer "
                      + "plus que d'habitude. Le PC repère les sons qu'un francophone rate : le th anglais, "
                      + "la jota, le r espagnol, le v dit comme un b.")
@@ -157,7 +157,7 @@ struct PlacementView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Une courte conversation")
-                    .font(.title2.weight(.bold))
+                    .font(.serif(.title2))
                 Text("Les défis te placent en \(working). Pour le vérifier à l'oral, l'IA te parle à ce niveau "
                      + "et tu réponds \(CalibrationOutcome.turns) fois, sans préparer.")
                 Text("Si plus de la moitié de tes phrases sont à corriger, le test te proposera le niveau "
@@ -221,7 +221,7 @@ struct PlacementView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Ton vocabulaire")
-                    .font(.title2.weight(.bold))
+                    .font(.serif(.title2))
                 Text("Des mots espagnols s'affichent un par un, des plus courants aux plus rares. "
                      + "Réponds « Je connais » seulement si tu sais ce que le mot veut dire.")
                 Text("Certains mots sont inventés. Dire oui à un mot inventé fait baisser le score : "
@@ -242,14 +242,14 @@ struct PlacementView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Niveau \(level)")
-                    .font(.largeTitle.weight(.bold))
+                    .font(.serif(.largeTitle))
                     .accessibilityIdentifier("placement-completed")
                 if let start {
                     Text("Ton premier objectif : \(start.title)")
-                        .font(.title3)
+                        .font(.serif(.title3))
                 } else {
                     Text("Tous les objectifs sont acquis.")
-                        .font(.title3)
+                        .font(.serif(.title3))
                 }
                 Text("La séance du jour partira de là. Tu pourras refaire le test dans les Réglages.")
                     .foregroundStyle(.secondary)
@@ -297,7 +297,7 @@ struct VocabularyTestView: View {
                 .accessibilityLabel("Avancement du test")
             Spacer()
             Text(run.current?.text ?? "")
-                .font(.system(size: 40, weight: .semibold, design: .serif))
+                .font(.custom("Fraunces-SemiBold", size: 40, relativeTo: .largeTitle))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
@@ -316,15 +316,14 @@ struct VocabularyTestView: View {
                     answer(false)
                 } label: {
                     Text("Je ne connais pas")
-                        .font(.headline)
+                        .font(.sans(.headline))
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glass)
-                .controlSize(.large)
+                .buttonStyle(StudySecondaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("vocab-test-unknown")
             }
             Button("Revenir au mot précédent", systemImage: "arrow.uturn.backward") { run.undo() }
-                .font(.subheadline)
+                .font(.sans(.subheadline))
                 .disabled(!run.canUndo)
                 .opacity(run.canUndo ? 1 : 0)
         }
@@ -351,10 +350,10 @@ struct VocabularyResultView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Environ \(VocabularyTest.rounded(outcome.estimate).formatted()) mots")
-                        .font(.largeTitle.weight(.bold))
+                        .font(.serif(.largeTitle))
                         .accessibilityIdentifier("vocab-test-estimate")
                     Text("Vocabulaire de niveau \(outcome.level)")
-                        .font(.title3)
+                        .font(.serif(.title3))
                         .foregroundStyle(.secondary)
                 }
                 Text("C'est le nombre de mots que tu reconnais parmi les 5 000 plus courants.")

@@ -150,14 +150,14 @@ struct ConversationView: View {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     if let intro = setup?.intro {
                         Text(intro)
-                            .font(.footnote)
+                            .font(.sans(.footnote))
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("conversation-intro")
                     } else if let summary = session.profile?.summary {
                         // Ce que le partenaire a reçu : on voit ce qu'il cherche à faire
                         // pratiquer, et qu'il a bien reçu quelque chose.
                         Text(summary)
-                            .font(.footnote)
+                            .font(.sans(.footnote))
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("conversation-profile")
                     }
@@ -202,7 +202,7 @@ struct ConversationView: View {
                         session.replay(line)
                     } label: {
                         Image(systemName: session.playingLine == line.id ? "stop.circle.fill" : "speaker.wave.2.circle.fill")
-                            .font(.title2)
+                            .font(.serif(.title2))
                             .foregroundStyle(StudyStyle.accent)
                             .contentTransition(.symbolEffect(.replace))
                     }
@@ -225,7 +225,7 @@ struct ConversationView: View {
                 revealed.insert(line.id)
             } label: {
                 Label("Afficher le texte", systemImage: "eye")
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
@@ -236,7 +236,7 @@ struct ConversationView: View {
         HStack(spacing: 8) {
             ProgressView().controlSize(.small)
             Text(session.phase == .opening ? "L'IA prépare la conversation…" : "L'IA t'écoute et réfléchit…")
-                .font(.subheadline)
+                .font(.sans(.subheadline))
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
@@ -264,7 +264,7 @@ struct ConversationView: View {
                 if session.phase == .recording {
                     Button("Annuler", systemImage: "xmark") { session.cancelRecording() }
                         .labelStyle(.iconOnly)
-                        .font(.title3)
+                        .font(.serif(.title3))
                         .frame(width: 52, height: 52)
                         .background(StudyStyle.surface, in: Circle())
                         .accessibilityLabel("Annuler la prise")
@@ -328,7 +328,7 @@ struct ConversationView: View {
         case .failed(let reason):
             VStack(spacing: 8) {
                 Text(reason)
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
                     .foregroundStyle(.red)
                     .multilineTextAlignment(.center)
                 Button("Réessayer", systemImage: "arrow.clockwise") {
@@ -352,7 +352,7 @@ struct ConversationView: View {
         } else {
             VStack(spacing: 4) {
                 Text("\(Int(left) / 60):\(String(format: "%02d", Int(left) % 60))")
-                    .font(.footnote.weight(.semibold))
+                    .font(.sans(.footnote, .semibold))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("conversation-countdown")
@@ -365,7 +365,7 @@ struct ConversationView: View {
     private func reflexBadge(_ text: String) -> some View {
         let fast = session.reflex.lastWasReflex
         return Label(text, systemImage: fast ? "bolt.fill" : "timer")
-            .font(.subheadline.weight(.semibold))
+            .font(.sans(.subheadline, .semibold))
             .monospacedDigit()
             .foregroundStyle(fast ? StudyStyle.accent : .secondary)
             .padding(.horizontal, 12).padding(.vertical, 6)
@@ -382,12 +382,12 @@ struct ConversationView: View {
     private func hints(_ hints: [ConversationHint]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Pour commencer ta réponse")
-                .font(.caption.weight(.semibold))
+                .font(.sans(.caption, .semibold))
                 .foregroundStyle(.secondary)
             ForEach(Array(hints.enumerated()), id: \.offset) { _, hint in
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(hint.es).font(.system(.body, design: .serif).weight(.semibold))
-                    Text(hint.fr).font(.caption).foregroundStyle(.secondary)
+                    Text(hint.es).font(.serif(.body))
+                    Text(hint.fr).font(.sans(.caption)).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12).padding(.vertical, 6)
@@ -401,7 +401,7 @@ struct ConversationView: View {
 
     private func hint(_ text: String) -> some View {
         Text(text)
-            .font(.subheadline)
+            .font(.sans(.subheadline))
             .foregroundStyle(.secondary)
     }
 

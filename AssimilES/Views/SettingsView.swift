@@ -63,7 +63,7 @@ struct SettingsView: View {
                             HStack(spacing: 6) {
                                 Text(dailyLesson.map(String.init) ?? "Parcours terminé")
                                 Image(systemName: "chevron.right")
-                                    .font(.footnote.weight(.semibold))
+                                    .font(.sans(.footnote, .semibold))
                                     .foregroundStyle(.tertiary)
                             }
                         }

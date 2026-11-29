@@ -37,7 +37,7 @@ struct LessonListView: View {
                         // L'écoute libre, sans effet sur la séance du jour.
                         VStack(alignment: .leading, spacing: 10) {
                             Text("\(completed.count) \(completed.count > 1 ? "leçons validées" : "leçon validée") sur \(manifest.lessonCount)")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.sans(.subheadline)).foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 10)
                         .listRowBackground(Color.clear)
@@ -129,22 +129,22 @@ private struct LessonRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(LessonTextStore.text(for: lesson.number)?.titleES ?? "Leçon \(lesson.number)")
-                    .font(.body.weight(.medium))
+                    .font(.sans(.body, .medium))
                     .lineLimit(2)
 
                 Text(details)
-                    .font(.caption)
+                    .font(.sans(.caption))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if isCurrent {
-                    Text("En cours").font(.caption.weight(.semibold)).foregroundStyle(StudyStyle.accent)
+                    Text("En cours").font(.sans(.caption, .semibold)).foregroundStyle(StudyStyle.accent)
                 }
             }
 
             Spacer()
 
             if canResume {
-                Text("Reprendre").font(.caption).foregroundStyle(StudyStyle.accent)
+                Text("Reprendre").font(.sans(.caption)).foregroundStyle(StudyStyle.accent)
             }
             if isCompleted {
                 Image(systemName: "checkmark.circle.fill")

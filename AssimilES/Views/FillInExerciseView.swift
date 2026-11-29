@@ -36,13 +36,13 @@ struct FillInExerciseView<Footer: View>: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Exercice 2 · Complétez").font(.title3.weight(.bold))
+                            Text("Exercice 2 · Complétez").font(.serif(.title3))
                             if let instruction = exercise?.instruction {
-                                Text(instruction).font(.subheadline)
+                                Text(instruction).font(.sans(.subheadline))
                             }
                             Text("Chaque point représente une lettre ou un caractère. Les accents comptent ; "
                                  + "la ponctuation, déjà imprimée, et les majuscules ne sont pas notées.")
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.sans(.subheadline)).foregroundStyle(.secondary)
                         }
 
                         if let notice = content.notice {
@@ -106,11 +106,11 @@ struct FillInExerciseView<Footer: View>: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text("\(item.n)")
-                    .font(.caption.monospacedDigit())
+                    .font(.sans(.caption).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .frame(width: 18, alignment: .trailing)
                 Text(item.fr ?? "")
-                    .font(.callout)
+                    .font(.sans(.callout))
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 if attempt.solved {
@@ -126,7 +126,7 @@ struct FillInExerciseView<Footer: View>: View {
                 ForEach(tokens(item)) { token in
                     switch token.kind {
                     case .word(let word):
-                        Text(word).font(.title3)
+                        Text(word).font(.serif(.title3))
                             .layoutValue(key: AttachedToPrevious.self, value: token.attached)
                     case .blank(let blank):
                         field(item, blank, verdict: shownVerdict(blank, verdicts: verdicts, attempt: attempt, typed: typed),
@@ -167,6 +167,7 @@ struct FillInExerciseView<Footer: View>: View {
                             Text("Voir le corrigé").frame(maxWidth: .infinity, minHeight: 34)
                         }
                         .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
                         .accessibilityIdentifier("reveal-fill-\(item.n)")
                     }
                 }
@@ -181,7 +182,7 @@ struct FillInExerciseView<Footer: View>: View {
         let dots = String(repeating: "·", count: max(1, blank.expected.count))
         let width = CGFloat(max(3, blank.expected.count)) * 12 + 18
         return TextField(dots, text: binding(item, blank.index))
-            .font(.title3)
+            .font(.serif(.title3))
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .focused($focus, equals: BlankFocus(item: item.n, blank: blank.index))
@@ -203,16 +204,16 @@ struct FillInExerciseView<Footer: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             if attempt.checks > 0, !attempt.solved {
                 Text(FillInCopy.retryMessage(accepted: verdicts.filter(\.isAccepted).count, of: verdicts.count))
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
             }
             ForEach(Array(verdicts.enumerated()), id: \.offset) { index, verdict in
                 switch verdict {
                 case .accentMismatch:
                     Label("Trou \(index + 1) : presque — vérifie les accents.", systemImage: "character.cursor.ibeam")
-                        .font(.caption).foregroundStyle(.orange)
+                        .font(.sans(.caption)).foregroundStyle(.orange)
                 case .acceptedIgnoringCase(let expected):
                     Label("Trou \(index + 1) : juste — le livre écrit « \(expected) ».", systemImage: "textformat")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.sans(.caption)).foregroundStyle(.secondary)
                 default:
                     EmptyView()
                 }
@@ -231,7 +232,7 @@ struct FillInExerciseView<Footer: View>: View {
             case .blank(let blank): text + Text(blank.expected).bold().foregroundColor(StudyStyle.accent)
             }
         }
-        .font(.body)
+        .font(.sans())
         .accessibilityLabel("Correction : \(item.solution)")
     }
 
@@ -339,9 +340,11 @@ private struct VerifyButtonStyle: PrimitiveButtonStyle {
         if prominent {
             Button(role: configuration.role, action: configuration.trigger) { configuration.label }
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
         } else {
             Button(role: configuration.role, action: configuration.trigger) { configuration.label }
                 .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
         }
     }
 }

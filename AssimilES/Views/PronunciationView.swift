@@ -107,7 +107,7 @@ struct PronunciationView: View {
 
     private var progress: some View {
         Text("Phrase \(session.index + 1) sur \(session.sentences.count)")
-            .font(.subheadline.weight(.semibold))
+            .font(.sans(.subheadline, .semibold))
             .foregroundStyle(.secondary)
             .accessibilityIdentifier("pronunciation-progress")
     }
@@ -118,7 +118,7 @@ struct PronunciationView: View {
     private var focusLine: some View {
         if let text = Self.focusText(focus) {
             Text(text)
-                .font(.footnote)
+                .font(.sans(.footnote))
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("pronunciation-focus")
         }
@@ -162,7 +162,7 @@ struct PronunciationView: View {
             session.select(word)
         } label: {
             wordText(word)
-                .font(.title2)
+                .font(.serif(.title2))
                 .padding(.horizontal, 3)
                 .padding(.vertical, 1)
                 .background(focused ? StudyStyle.yellow.opacity(0.35) : .clear,
@@ -205,13 +205,13 @@ struct PronunciationView: View {
                 faultCard(phone)
             } else {
                 Label("Bien ! Tous les sons sont passés.", systemImage: "checkmark.circle.fill")
-                    .font(.headline)
+                    .font(.sans(.headline))
                     .foregroundStyle(.green)
                     .accessibilityIdentifier("pronunciation-good")
             }
         case .failed(let reason):
             Text(reason)
-                .font(.subheadline)
+                .font(.sans(.subheadline))
                 .foregroundStyle(.red)
         default:
             EmptyView()
@@ -222,14 +222,14 @@ struct PronunciationView: View {
         VStack(alignment: .leading, spacing: 10) {
             if let word = session.focusWord {
                 Text(word.text.trimmingCharacters(in: .punctuationCharacters))
-                    .font(.headline)
+                    .font(.sans(.headline))
             }
             Text(SpanishSounds.correction(for: phone))
-                .font(.body.weight(.medium))
+                .font(.sans(.body, .medium))
                 .accessibilityIdentifier("pronunciation-correction")
             if let tip = phone.tip {
                 Label(tip, systemImage: "mouth")
-                    .font(.subheadline)
+                    .font(.sans(.subheadline))
                     .foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
@@ -245,7 +245,7 @@ struct PronunciationView: View {
             }
             if session.words.filter(\.isFault).count > 1 {
                 Text("Touche un autre mot en rouge pour voir sa faute.")
-                    .font(.footnote)
+                    .font(.sans(.footnote))
                     .foregroundStyle(.secondary)
             }
         }
@@ -258,7 +258,7 @@ struct PronunciationView: View {
                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(active ? "Stop" : title, systemImage: active ? "stop.fill" : systemImage)
-                .font(.subheadline.weight(.semibold))
+                .font(.sans(.subheadline, .semibold))
         }
         .buttonStyle(.bordered)
         .tint(StudyStyle.accent)
@@ -273,7 +273,7 @@ struct PronunciationView: View {
                 if session.phase == .recording {
                     Button("Annuler", systemImage: "xmark") { session.cancelRecording() }
                         .labelStyle(.iconOnly)
-                        .font(.title3)
+                        .font(.serif(.title3))
                         .frame(width: 52, height: 52)
                         .background(StudyStyle.surface, in: Circle())
                         .accessibilityLabel("Annuler la prise")
@@ -320,7 +320,7 @@ struct PronunciationView: View {
                 withAnimation { session.next() }
             } label: {
                 Image(systemName: session.isLast ? "checkmark" : "chevron.right")
-                    .font(.title3.weight(.semibold))
+                    .font(.serif(.title3))
                     .frame(width: 52, height: 52)
                     .background(StudyStyle.surface, in: Circle())
             }
@@ -365,7 +365,7 @@ struct PronunciationView: View {
 
     private func hint(_ text: String) -> some View {
         Text(text)
-            .font(.subheadline)
+            .font(.sans(.subheadline))
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 20)
@@ -380,14 +380,14 @@ struct PronunciationView: View {
                 .foregroundStyle(StudyStyle.accent)
             if session.sentences.isEmpty {
                 Text("Aucune phrase à travailler pour l'instant.")
-                    .font(.headline)
+                    .font(.sans(.headline))
             } else if session.summary.isEmpty {
                 Text("Aucune faute sur la séance. ¡Muy bien!")
-                    .font(.headline)
+                    .font(.sans(.headline))
                     .accessibilityIdentifier("pronunciation-summary")
             } else {
                 Text("Les sons à reprendre")
-                    .font(.headline)
+                    .font(.sans(.headline))
                     .accessibilityIdentifier("pronunciation-summary")
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(session.summary, id: \.symbol) { item in

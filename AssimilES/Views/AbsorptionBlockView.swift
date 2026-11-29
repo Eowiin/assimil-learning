@@ -62,10 +62,10 @@ struct AbsorptionBlockContent: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 ProgressView()
-                Text(title).font(.headline)
+                Text(title).font(.sans(.headline))
             }
             if let detail {
-                Text(detail).font(.callout).foregroundStyle(.secondary)
+                Text(detail).font(.sans(.callout)).foregroundStyle(.secondary)
             }
         }
         .accessibilityIdentifier("absorption-progress")
@@ -74,8 +74,8 @@ struct AbsorptionBlockContent: View {
     private func failure(_ title: String, message: String, retry: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(title, systemImage: "exclamationmark.triangle")
-                .font(.headline)
-            Text(message).font(.callout).foregroundStyle(.secondary)
+                .font(.sans(.headline))
+            Text(message).font(.sans(.callout)).foregroundStyle(.secondary)
             if server.absorption != nil {
                 Button("Réessayer", action: retry)
                     .accessibilityIdentifier("absorption-retry")
@@ -116,7 +116,7 @@ struct AbsorptionBlockContent: View {
                         .accessibilityIdentifier("absorption-voice")
                 } else {
                     Label("Sans le PC, le texte se lit sans sa voix.", systemImage: "speaker.slash")
-                        .font(.callout)
+                        .font(.sans(.callout))
                         .foregroundStyle(.secondary)
                 }
             } else if player.continuous {
@@ -142,16 +142,16 @@ struct AbsorptionBlockContent: View {
             VStack(alignment: .leading, spacing: 6) {
                 if isObjective {
                     Text("Objectif")
-                        .font(.caption2.weight(.semibold))
+                        .font(.sans(.caption2, .semibold))
                         .foregroundStyle(StudyStyle.accent)
                 }
                 Text(Self.highlighted(sentence.es, forms: forms))
-                    .font(.system(.title3, design: .serif))
+                    .font(.serif(.title3))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("absorption-sentence-\(index)")
                 if revealed.contains(index) {
                     Text(sentence.fr)
-                        .font(.callout)
+                        .font(.sans(.callout))
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("absorption-fr-\(index)")
                 }
@@ -179,10 +179,10 @@ struct AbsorptionBlockContent: View {
         let lemmas = text.occurrences.map(\.lemma)
         if !lemmas.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Label("Mots nouveaux", systemImage: "sparkles").font(.headline)
+                Label("Mots nouveaux", systemImage: "sparkles").font(.sans(.headline))
                 Text(lemmas.joined(separator: " · "))
                 Text("Ils arrivent dans tes révisions, avec leur phrase.")
-                    .font(.caption)
+                    .font(.sans(.caption))
                     .foregroundStyle(.secondary)
             }
             .accessibilityIdentifier("absorption-new-words")
