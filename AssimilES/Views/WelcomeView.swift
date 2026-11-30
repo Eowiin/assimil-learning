@@ -160,6 +160,7 @@ private struct WelcomeServerPage: View {
     @EnvironmentObject private var settings: AppSettings
     @Environment(ServerStatus.self) private var server
     @Environment(ServerStarter.self) private var starter
+    @State private var upSnapPassword = UpSnapPassword.read()
 
     private var noAddress: Bool { settings.serverAddress.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -170,9 +171,25 @@ private struct WelcomeServerPage: View {
                 .foregroundStyle(StudyStyle.ink)
             field("Adresse du PC", placeholder: "nom-du-pc.reseau.ts.net", text: $settings.serverAddress,
                   id: "welcome-server-address")
-            field("Adresse du NAS · facultatif", placeholder: "100.x.y.z", text: $settings.nasAddress,
-                  id: "welcome-nas-address")
-            Text("Le NAS réveille le PC éteint. Sans lui, le serveur ne s'allume que si le PC l'est déjà.")
+            field("UpSnap · adresse du NAS · facultatif", placeholder: "100.x.y.z", text: $settings.upSnapAddress,
+                  id: "welcome-upsnap-address")
+            HStack(spacing: 10) {
+                TextField("Identifiant", text: $settings.upSnapUser)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .textContentType(.username)
+                    .padding(12)
+                    .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 12))
+                    .accessibilityIdentifier("welcome-upsnap-user")
+                SecureField("Mot de passe", text: $upSnapPassword)
+                    .textContentType(.password)
+                    .padding(12)
+                    .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 12))
+                    .onChange(of: upSnapPassword) { UpSnapPassword.save(upSnapPassword) }
+                    .accessibilityIdentifier("welcome-upsnap-password")
+            }
+            .font(.sans(.callout))
+            Text("UpSnap réveille le PC éteint. Sans lui, le serveur ne s'allume que si le PC l'est déjà.")
                 .font(.sans(.footnote))
                 .foregroundStyle(StudyStyle.secondary)
             status
@@ -254,7 +271,7 @@ private struct WelcomeServerPage: View {
         Task {
             await server.check(address: settings.serverAddress)
             guard !server.isOnline else { return }
-            await starter.start(serverAddress: settings.serverAddress, nasAddress: settings.nasAddress,
+            await starter.start(serverAddress: settings.serverAddress, upSnap: settings.upSnap,
                                 status: server)
         }
     }

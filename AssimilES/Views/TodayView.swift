@@ -291,7 +291,7 @@ struct TodayView: View {
                 Button(action) {
                     if case .noAddress = line { return showSettings = true }
                     Task {
-                        await starter.start(serverAddress: settings.serverAddress, nasAddress: settings.nasAddress,
+                        await starter.start(serverAddress: settings.serverAddress, upSnap: settings.upSnap,
                                             status: server)
                     }
                 }
