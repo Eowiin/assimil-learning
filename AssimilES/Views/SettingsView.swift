@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Environment(\.manifest) private var manifest
     @Environment(ServerStatus.self) private var server
     @Environment(ServerStarter.self) private var starter
+    @State private var upSnapPassword = UpSnapPassword.read()
     @Query private var events: [StudyEvent]
     @Query private var sessions: [DailySession]
     @Query private var anchors: [CourseAnchor]
@@ -111,17 +112,30 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    TextField("100.x.y.z", text: $settings.nasAddress)
+                    TextField("100.x.y.z", text: $settings.upSnapAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
-                        .submitLabel(.done)
-                        .accessibilityLabel("Adresse du NAS")
+                        .accessibilityLabel("Adresse d'UpSnap")
+                        .accessibilityIdentifier("upsnap-address")
+                    TextField("Identifiant", text: $settings.upSnapUser)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .textContentType(.username)
+                        .accessibilityIdentifier("upsnap-user")
+                    SecureField("Mot de passe", text: $upSnapPassword)
+                        .textContentType(.password)
+                        .onChange(of: upSnapPassword) { UpSnapPassword.save(upSnapPassword) }
+                        .accessibilityIdentifier("upsnap-password")
+                    TextField("Nom du PC dans UpSnap (facultatif)", text: $settings.upSnapDevice)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("upsnap-device")
                 } header: {
-                    Text("Réveil du PC")
+                    Text("Réveil du PC · UpSnap")
                 } footer: {
-                    Text("L'adresse Tailscale du NAS qui réveille le PC éteint (port 8765 par défaut). "
-                         + "Vide : « Allumer le serveur » ne marche que PC allumé.")
+                    Text("UpSnap, sur le NAS, réveille le PC éteint. L'adresse Tailscale du NAS (port 8090 par défaut) "
+                         + "et un compte UpSnap qui a le droit d'allumer le PC. Le nom du PC sert seulement si le "
+                         + "compte voit plusieurs appareils. Vide : « Allumer le serveur » ne marche que PC allumé.")
                 }
 
                 Section {
@@ -217,7 +231,7 @@ struct SettingsView: View {
         } else {
             Button("Allumer le serveur", systemImage: "power") {
                 Task {
-                    await starter.start(serverAddress: settings.serverAddress, nasAddress: settings.nasAddress,
+                    await starter.start(serverAddress: settings.serverAddress, upSnap: settings.upSnap,
                                         status: server)
                 }
             }

@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Observation
 
 /// Ce que renvoie le lanceur du PC (`server/lanceur/lanceur.py`).
@@ -14,21 +15,22 @@ struct LauncherState: Decodable, Equatable {
 /// Allumer le serveur à la demande (#123). Le serveur ne démarre jamais tout seul :
 /// le PC sert aussi à autre chose.
 ///
-/// - Le **réveil**, sur le NAS (`server/reveil`), envoie le paquet Wake-on-LAN. L'iPhone
-///   ne peut pas : le paquet ne traverse pas Tailscale, et iOS bloque la diffusion.
+/// - Le **réveil** passe par UpSnap, sur le NAS : il envoie le paquet Wake-on-LAN.
+///   L'iPhone ne peut pas : le paquet ne traverse pas Tailscale, et iOS bloque la diffusion.
 /// - Le **lanceur**, sur le PC (`server/lanceur`), tourne dès que Windows démarre, sans
 ///   rien charger. `tailscale serve` le sert sous `/lanceur`, à l'adresse du serveur.
 enum ServerPower {
 
-    static let defaultNASPort = 8765
+    /// Le port d'UpSnap par défaut (PocketBase).
+    static let defaultUpSnapPort = 8090
 
     static func launcherURL(base: URL) -> URL {
         base.appending(path: "lanceur")
     }
 
-    /// L'adresse du réveil. Le NAS se joint par son adresse Tailscale, en HTTP simple
-    /// (`NSAllowsLocalNetworking`) : `100.64.0.2` devient `http://100.64.0.2:8765`.
-    static func nasURL(from input: String) -> URL? {
+    /// L'adresse d'UpSnap. Le NAS se joint par son adresse Tailscale, en HTTP simple
+    /// (iOS l'accepte pour une adresse IP) : `100.64.0.2` devient `http://100.64.0.2:8090`.
+    static func upSnapURL(from input: String) -> URL? {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
         if !text.contains("://") { text = "http://" + text }
@@ -37,8 +39,128 @@ enum ServerPower {
               let scheme = components.scheme?.lowercased(), scheme == "http" || scheme == "https",
               let host = components.host, !host.isEmpty
         else { return nil }
-        if components.port == nil && scheme == "http" { components.port = defaultNASPort }
+        if components.port == nil && scheme == "http" { components.port = defaultUpSnapPort }
         return components.url
+    }
+}
+
+/// Le compte UpSnap qui réveille le PC. Le mot de passe vit dans le trousseau.
+struct UpSnapAccount: Equatable, Sendable {
+    var address: String
+    var user: String
+    var password: String
+    /// Le nom de l'appareil dans UpSnap. Vide : le seul appareil que le compte voit.
+    var device: String
+
+    var isSet: Bool {
+        ServerPower.upSnapURL(from: address) != nil && !user.trimmingCharacters(in: .whitespaces).isEmpty
+            && !password.isEmpty
+    }
+}
+
+/// Réveiller le PC par l'API d'UpSnap : connexion, appareil, réveil.
+enum UpSnap {
+
+    struct Failure: LocalizedError, Equatable {
+        let reason: String
+        var errorDescription: String? { reason }
+    }
+
+    private struct Auth: Decodable { let token: String }
+    private struct Devices: Decodable {
+        struct Device: Decodable { let id: String; let name: String }
+        let items: [Device]
+    }
+
+    /// Envoie le paquet de réveil. Ne bloque pas jusqu'au réveil du PC : on attend son
+    /// lanceur ensuite.
+    static func wake(_ account: UpSnapAccount, session: URLSession) async throws {
+        guard let base = ServerPower.upSnapURL(from: account.address) else {
+            throw Failure(reason: "Adresse d'UpSnap invalide")
+        }
+        let token = try await login(account, base: base, session: session)
+        let id = try await deviceID(account, base: base, token: token, session: session)
+        var components = URLComponents(url: base.appending(path: "api/upsnap/wake/\(id)"),
+                                       resolvingAgainstBaseURL: false)!
+        components.queryItems = [URLQueryItem(name: "async", value: "true")]
+        let (code, _) = try await send(URLRequest(url: components.url!, timeoutInterval: 10), token: token,
+                                       session: session)
+        guard code == 200 else {
+            throw Failure(reason: code == 403 ? "Ce compte UpSnap n'a pas le droit d'allumer le PC"
+                                              : "UpSnap refuse le réveil (code \(code))")
+        }
+    }
+
+    /// Un compte ordinaire, sinon l'administrateur : UpSnap a les deux.
+    private static func login(_ account: UpSnapAccount, base: URL, session: URLSession) async throws -> String {
+        let body = try JSONSerialization.data(withJSONObject: ["identity": account.user.trimmingCharacters(in: .whitespaces),
+                                                               "password": account.password])
+        for collection in ["users", "_superusers"] {
+            var request = URLRequest(url: base.appending(path: "api/collections/\(collection)/auth-with-password"),
+                                     timeoutInterval: 8)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+            let (code, data) = try await send(request, token: nil, session: session)
+            if code == 200, let auth = try? JSONDecoder().decode(Auth.self, from: data) { return auth.token }
+        }
+        throw Failure(reason: "UpSnap refuse l'identifiant ou le mot de passe")
+    }
+
+    private static func deviceID(_ account: UpSnapAccount, base: URL, token: String,
+                                 session: URLSession) async throws -> String {
+        var components = URLComponents(url: base.appending(path: "api/collections/devices/records"),
+                                       resolvingAgainstBaseURL: false)!
+        components.queryItems = [URLQueryItem(name: "perPage", value: "200")]
+        let (code, data) = try await send(URLRequest(url: components.url!, timeoutInterval: 8), token: token,
+                                          session: session)
+        guard code == 200, let devices = try? JSONDecoder().decode(Devices.self, from: data) else {
+            throw Failure(reason: "UpSnap ne donne pas la liste des appareils (code \(code))")
+        }
+        let wanted = account.device.trimmingCharacters(in: .whitespaces)
+        if wanted.isEmpty {
+            if devices.items.count == 1 { return devices.items[0].id }
+            guard !devices.items.isEmpty else { throw Failure(reason: "Ce compte UpSnap ne voit aucun appareil") }
+            throw Failure(reason: "Plusieurs appareils dans UpSnap (\(devices.items.map(\.name).joined(separator: ", "))) : "
+                          + "indique lequel dans les Réglages")
+        }
+        guard let device = devices.items.first(where: { $0.name.localizedCaseInsensitiveCompare(wanted) == .orderedSame })
+        else { throw Failure(reason: "Aucun appareil « \(wanted) » dans UpSnap") }
+        return device.id
+    }
+
+    private static func send(_ request: URLRequest, token: String?, session: URLSession) async throws -> (Int, Data) {
+        var request = request
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        do {
+            let (data, response) = try await session.data(for: request)
+            return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
+        } catch let error as URLError {
+            throw Failure(reason: "NAS injoignable : \(HomeServer.message(for: error))")
+        }
+    }
+}
+
+/// Le mot de passe d'UpSnap, dans le trousseau plutôt que dans les réglages.
+enum UpSnapPassword {
+    private static let service = "lalang.upsnap"
+
+    static func read() -> String {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                    kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return "" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    static func save(_ password: String) {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
+        SecItemDelete(query as CFDictionary)
+        guard !password.isEmpty else { return }
+        var item = query
+        item[kSecValueData as String] = Data(password.utf8)
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        SecItemAdd(item as CFDictionary, nil)
     }
 }
 
@@ -101,7 +223,7 @@ final class ServerStarter {
         case unreachable
     }
 
-    func start(serverAddress: String, nasAddress: String, status: ServerStatus) async {
+    func start(serverAddress: String, upSnap: UpSnapAccount, status: ServerStatus) async {
         guard !isBusy else { return }
         guard let base = HomeServer.baseURL(from: serverAddress) else {
             return phase = .failed("Adresse du serveur invalide")
@@ -119,13 +241,13 @@ final class ServerStarter {
             }
             state = found
         case .unreachable:
-            guard let nas = ServerPower.nasURL(from: nasAddress) else {
-                return phase = .failed("Le PC ne répond pas, et aucun NAS n'est réglé pour le réveiller")
+            guard upSnap.isSet else {
+                return phase = .failed("Le PC ne répond pas, et UpSnap n'est pas réglé pour le réveiller")
             }
             phase = .waking
-            if let error = await wake(nas) { return phase = .failed(error) }
+            if let error = await wake(upSnap) { return phase = .failed(error) }
             phase = .waitingForPC
-            guard let found = await waitForLauncher(launcher, wakeAgain: nas) else {
+            guard let found = await waitForLauncher(launcher, wakeAgain: upSnap) else {
                 return phase = .failed("Le PC ne s'est pas réveillé : le Wake-on-LAN est-il activé ?")
             }
             state = found
@@ -184,14 +306,10 @@ final class ServerStarter {
     }
 
     /// Nil si tout va bien, sinon ce qu'il faut afficher.
-    private func wake(_ nas: URL) async -> String? {
-        struct Sent: Decodable { let envoye: Bool }
+    private func wake(_ account: UpSnapAccount) async -> String? {
         do {
-            _ = try await HomeServer.post("reveiller", base: nas, body: Data(), contentType: "application/json",
-                                          timeout: 8, session: session, as: Sent.self)
+            try await UpSnap.wake(account, session: session)
             return nil
-        } catch ServerError.network(let reason) {
-            return "NAS injoignable : \(reason)"
         } catch {
             return error.localizedDescription
         }
@@ -199,7 +317,7 @@ final class ServerStarter {
 
     /// Attend que le lanceur réponde. Le paquet magique est de l'UDP : il est renvoyé
     /// une fois par minute tant que le PC dort.
-    private func waitForLauncher(_ launcher: URL, wakeAgain nas: URL?) async -> LauncherState? {
+    private func waitForLauncher(_ launcher: URL, wakeAgain account: UpSnapAccount?) async -> LauncherState? {
         let clock = ContinuousClock()
         let start = clock.now
         var lastWake = start
@@ -211,9 +329,9 @@ final class ServerStarter {
             case .pcWithoutLauncher:
                 continue
             case .unreachable:
-                if let nas, clock.now - lastWake >= .seconds(60) {
+                if let account, clock.now - lastWake >= .seconds(60) {
                     lastWake = clock.now
-                    _ = await wake(nas)
+                    _ = await wake(account)
                 }
             }
         }

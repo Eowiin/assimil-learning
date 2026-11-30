@@ -1,4 +1,4 @@
-"""Le lanceur (`lanceur/lanceur.py`) et le réveil (`reveil/reveil.py`)."""
+"""Le lanceur (`lanceur/lanceur.py`)."""
 
 from __future__ import annotations
 
@@ -16,8 +16,6 @@ import pytest
 
 from lanceur.lanceur import Lanceur, lire_env
 from lanceur.lanceur import routeur as routeur_lanceur
-from reveil.reveil import mac_en_octets, paquet_magique
-from reveil.reveil import routeur as routeur_reveil
 
 DORT = [sys.executable, "-c", "import time; time.sleep(60)"]
 
@@ -131,37 +129,3 @@ def test_arreter_atteint_les_enfants(tmp_path):
             return
         time.sleep(0.05)
     pytest.fail("l'enfant tourne encore")
-
-
-# Le réveil
-
-
-def test_paquet_magique():
-    paquet = paquet_magique("aa-bb-cc-dd-ee-ff")
-    assert len(paquet) == 102
-    assert paquet[:6] == b"\xff" * 6
-    assert paquet[6:12] == bytes.fromhex("aabbccddeeff")
-    assert paquet[-6:] == bytes.fromhex("aabbccddeeff")
-
-
-def test_mac_invalide():
-    with pytest.raises(ValueError):
-        mac_en_octets("AA:BB:CC")
-
-
-def test_routes_du_reveil():
-    envois = []
-    gestionnaire = routeur_reveil("AA:BB:CC:DD:EE:FF", "192.168.1.255", envoi=lambda m, d: envois.append((m, d)))
-    with servi(gestionnaire) as base:
-        assert appel(base + "/etat") == (200, {"pret": True, "mac": "AA:BB:CC:DD:EE:FF"})
-        assert appel(base + "/reveiller", "POST") == (200, {"envoye": True})
-        assert envois == [("AA:BB:CC:DD:EE:FF", "192.168.1.255")]
-        assert appel(base + "/reveiller")[0] == 404
-
-
-def test_reveil_qui_echoue():
-    def panne(_m, _d):
-        raise OSError("réseau injoignable")
-    with servi(routeur_reveil("AA:BB:CC:DD:EE:FF", "255.255.255.255", envoi=panne)) as base:
-        code, corps = appel(base + "/reveiller", "POST")
-    assert code == 500 and "réseau injoignable" in corps["detail"]

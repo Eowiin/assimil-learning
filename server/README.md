@@ -152,13 +152,14 @@ serveur, et attend que le voyant passe au vert. « Arrêter le serveur » rend l
 graphique. Le serveur ne démarre jamais tout seul : seulement à la demande.
 
 ```
-iPhone ──Tailscale──▶ NAS : reveil.py ──Wake-on-LAN──▶ PC
+iPhone ──Tailscale──▶ NAS : UpSnap ──Wake-on-LAN──▶ PC
 iPhone ──Tailscale──▶ PC : /lanceur ──▶ lanceur.py (WSL2) ──▶ uvicorn
 ```
 
-- Le **réveil** (`reveil/`) tourne sur le NAS, toujours allumé et sur le réseau de la
-  maison. L'iPhone ne peut pas envoyer le paquet Wake-on-LAN lui-même : c'est une
-  diffusion locale, qui ne traverse pas Tailscale.
+- Le **réveil** passe par [UpSnap](https://github.com/seriousm4x/UpSnap), sur le NAS,
+  toujours allumé et sur le réseau de la maison. L'iPhone ne peut pas envoyer le paquet
+  Wake-on-LAN lui-même : c'est une diffusion locale, qui ne traverse pas Tailscale.
+  L'app se connecte à UpSnap avec un compte et appelle son réveil.
 - Le **lanceur** (`lanceur/`) tourne dans WSL2 dès que Windows démarre, session
   ouverte ou non. Il ne charge rien : il démarre et arrête le serveur sur demande.
   Bibliothèque standard seulement.
@@ -208,25 +209,26 @@ Le script crée la tâche planifiée « Assimil - lanceur du serveur », ajoute
 Vérifier : `curl.exe http://localhost:8001/etat` sous Windows, puis
 `https://nom-du-pc….ts.net/lanceur/etat` sur l'iPhone.
 
-### 4. Le réveil, sur le NAS (UGREEN, application Docker)
+### 4. Le réveil : UpSnap, sur le NAS
 
-1. Copie le dossier `server/reveil` sur le NAS, par exemple dans `docker/assimil-reveil`.
-2. Dans `compose.yaml`, remplace `REVEIL_MAC` par la MAC du PC.
-3. Docker, Projet, Créer : choisis ce dossier, il trouve `compose.yaml`. Le conteneur
-   tourne en réseau de l'hôte (obligatoire pour la diffusion) et redémarre avec le NAS.
+UpSnap doit déjà réveiller le PC depuis son interface web. Ensuite :
 
-Vérifier : `curl http://<IP Tailscale du NAS>:8765/etat`, puis, PC éteint,
-`curl -X POST http://<IP Tailscale du NAS>:8765/reveiller`.
-
-Si le PC ne se réveille pas alors que le NAS répond, essaie l'adresse de diffusion du
-réseau (`REVEIL_DIFFUSION`, par exemple `192.168.1.255`), et désactive le démarrage
-rapide de Windows (Options d'alimentation), qui empêche souvent le réveil après un arrêt.
+- Conseillé : un compte UpSnap pour l'app, avec seulement le droit d'allumer le PC
+  (« power » sur cet appareil). Le compte administrateur marche aussi.
+- UpSnap doit être joignable par l'adresse Tailscale du NAS. Vérifier sur l'iPhone,
+  Tailscale connecté : `http://<IP Tailscale du NAS>:8090` ouvre UpSnap dans Safari (le
+  port est celui de ton installation).
 
 ### 5. Dans l'app
 
-Réglages, Réveil du PC : l'adresse Tailscale du NAS (`100.x.y.z`, le port 8765 est pris
-par défaut). Le NAS est joint en HTTP simple, à l'intérieur de Tailscale, qui chiffre
+Réglages, « Réveil du PC · UpSnap » : l'adresse Tailscale du NAS (`100.x.y.z`, port
+8090 par défaut, `100.x.y.z:5000` sinon), l'identifiant et le mot de passe du compte
+(gardé dans le trousseau), et le nom du PC dans UpSnap si le compte voit plusieurs
+appareils. Le NAS est joint en HTTP simple, à l'intérieur de Tailscale, qui chiffre
 déjà tout ; iOS l'accepte pour une adresse IP.
+
+Si le PC ne se réveille pas alors qu'UpSnap répond, désactive le démarrage rapide de
+Windows (Options d'alimentation), qui empêche souvent le réveil après un arrêt.
 
 ## La langue
 
