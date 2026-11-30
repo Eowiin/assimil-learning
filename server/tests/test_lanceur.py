@@ -136,3 +136,11 @@ def test_port_du_fichier_de_reglages():
     assert port_serveur({}) == 8000
     assert port_serveur({"ASSIMIL_PORT": "abc"}) == 8000
     assert commande_serveur(6157)[-2:] == ["--port", "6157"]
+
+
+def test_uvicorn_du_projet_d_abord(tmp_path):
+    assert commande_serveur(8000, tmp_path)[1:3] == ["run", "uvicorn"]
+    bin_ = tmp_path / ".venv" / "bin"
+    bin_.mkdir(parents=True)
+    (bin_ / "uvicorn").write_text("")
+    assert commande_serveur(8000, tmp_path)[:2] == [str(bin_ / "uvicorn"), "app.main:app"]
