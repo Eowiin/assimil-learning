@@ -220,7 +220,7 @@ final class SpeechCheck: ObservableObject {
                     + "(\(AssetInventory.maximumReservedLocales) langues au maximum)."
             case .notAuthorized:
                 "La reconnaissance vocale n'est pas autorisée pour l'app "
-                    + "(Réglages → lalang → Reconnaissance vocale)."
+                    + "(Réglages → lalalang → Reconnaissance vocale)."
             }
         }
     }

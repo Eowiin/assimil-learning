@@ -322,7 +322,7 @@
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = lalang;
+				INFOPLIST_KEY_CFBundleDisplayName = lalalang;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pour t'enregistrer quand tu réponds à voix haute ou compares ta prononciation au natif. Les prises restent sur le téléphone.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Pour reconnaître, en local, les mots que tu viens de dire.";
@@ -351,7 +351,7 @@
 				DEVELOPMENT_ASSET_PATHS = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = lalang;
+				INFOPLIST_KEY_CFBundleDisplayName = lalalang;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pour t'enregistrer quand tu réponds à voix haute ou compares ta prononciation au natif. Les prises restent sur le téléphone.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Pour reconnaître, en local, les mots que tu viens de dire.";

@@ -1,4 +1,4 @@
-# lalang — app iOS personnelle d'espagnol
+# lalalang — app iOS personnelle d'espagnol
 
 Le livre et l'audio Assimil réunis dans une app iPhone, pour faire sa séance
 quotidienne sans être assis au bureau.
@@ -947,14 +947,14 @@ refonte d'octobre 2026 :
 
 ### L'icône
 
-L'icône de lalang (`AppIcon`) : deux formes en miroir, couleur papier sur terracotta,
+L'icône de lalalang (`AppIcon`) : deux formes en miroir, couleur papier sur terracotta,
 un « ll » ou deux voix qui se répondent. Ses sources sont les SVG de `tools/icone/`
 (claire, sombre, teintée) ; `swift tools/make-icon.swift` en régénère les PNG.
 
 `AssimilES.xcconfig` vaut `AppIcon` et inclut `Local.xcconfig` (hors dépôt) s'il existe,
 qui peut désigner une autre icône gardée hors dépôt. `tools/assimil-icon.swift` fabriquait
 ainsi l'icône d'Assimil aux couleurs de l'Espagne (`AppIconAssimil`) ; elle n'est plus
-choisie depuis lalang.
+choisie depuis lalalang.
 
 ## Construire l'app
 

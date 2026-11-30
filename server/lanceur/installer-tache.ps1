@@ -14,7 +14,7 @@ param(
     [string]$Distro = "",
     # Le dossier `server` du dépôt, vu de WSL.
     [string]$Dossier = "~/projects/lalalang/server",
-    [string]$NomTache = "lalang - lanceur du serveur",
+    [string]$NomTache = "lalalang - lanceur du serveur",
     # Compte sans mot de passe : la tâche se lance à l'ouverture de session.
     [switch]$SansMotDePasse
 )

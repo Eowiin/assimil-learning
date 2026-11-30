@@ -132,7 +132,7 @@ struct ServerStarterTests {
         return (starter, ServerStatus(session: session))
     }
 
-    private let account = UpSnapAccount(address: "nas.test", user: "lalang", password: "secret", device: "")
+    private let account = UpSnapAccount(address: "nas.test", user: "lalalang", password: "secret", device: "")
     private let noAccount = UpSnapAccount(address: "", user: "", password: "", device: "")
 
     @Test("PC éteint : UpSnap le réveille, le lanceur démarre le serveur, le voyant passe au vert")
