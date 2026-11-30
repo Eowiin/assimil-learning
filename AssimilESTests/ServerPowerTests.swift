@@ -36,6 +36,9 @@ private final class FakeHome: @unchecked Sendable {
     var crashesWhileLoading = false
     /// `tailscale serve` répond, mais le lanceur ne tourne pas.
     var launcherMissing = false
+    /// Lancé à la main pendant l'attente : le serveur répond sans le lanceur.
+    var manualServerAfter: Int?
+    private var launcherPolls = 0
     /// Le serveur répond à /health après ce nombre d'interrogations.
     var healthAfter = 1
     private var healthPolls = 0
@@ -82,7 +85,11 @@ private final class FakeHome: @unchecked Sendable {
         try lock.withLock {
             guard _awake else { throw URLError(.timedOut) }
             let path = request.url!.path()
-            if path.hasPrefix("/lanceur") && launcherMissing { return (502, Data()) }
+            if path.hasPrefix("/lanceur") && launcherMissing {
+                launcherPolls += 1
+                if let after = manualServerAfter, launcherPolls >= after { _running = true }
+                return (502, Data())
+            }
             switch path {
             case "/lanceur/etat":
                 if crashesWhileLoading && _running {
@@ -229,6 +236,18 @@ struct ServerStarterTests {
         #expect(home.wakes == 0)
         guard case .failed(let reason) = starter.phase else { Issue.record("pas d'échec"); return }
         #expect(reason.contains("tâche planifiée"))
+    }
+
+    @Test("Serveur lancé à la main pendant l'attente : on s'arrête là, sans erreur")
+    func manualStartWhileWaiting() async {
+        let home = FakeHome(awake: true)
+        home.launcherMissing = true
+        home.manualServerAfter = 3
+        let (starter, status) = setup(home)
+        await starter.start(serverAddress: "pc-power.ts.net", upSnap: account, status: status)
+        #expect(starter.phase == .idle)
+        #expect(status.isOnline)
+        #expect(home.starts == 0)
     }
 
     @Test("Arrêter : le lanceur arrête le serveur, le voyant passe au rouge")

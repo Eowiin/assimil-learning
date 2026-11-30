@@ -236,10 +236,13 @@ final class ServerStarter {
             state = found
         case .pcWithoutLauncher:
             phase = .waitingForPC
-            guard let found = await waitForLauncher(launcher, wakeAgain: nil) else {
-                return phase = .failed("Le PC est allumé, mais le lanceur ne répond pas : la tâche planifiée tourne-t-elle ?")
+            switch await waitForLauncher(launcher, wakeAgain: nil, serverAddress: serverAddress, status: status) {
+            case .launcher(let found): state = found
+            case .serverOnline: return phase = .idle
+            case nil:
+                return phase = .failed("Le PC est allumé, mais le lanceur ne répond pas. Lance le serveur à la main, "
+                                       + "ou installe le lanceur (tâche planifiée)")
             }
-            state = found
         case .unreachable:
             guard upSnap.isSet else {
                 return phase = .failed("Le PC ne répond pas, et UpSnap n'est pas réglé pour le réveiller")
@@ -247,10 +250,12 @@ final class ServerStarter {
             phase = .waking
             if let error = await wake(upSnap) { return phase = .failed(error) }
             phase = .waitingForPC
-            guard let found = await waitForLauncher(launcher, wakeAgain: upSnap) else {
-                return phase = .failed("Le PC ne s'est pas réveillé : le Wake-on-LAN est-il activé ?")
+            switch await waitForLauncher(launcher, wakeAgain: upSnap, serverAddress: serverAddress, status: status) {
+            case .launcher(let found): state = found
+            case .serverOnline: return phase = .idle
+            case nil:
+                return phase = .failed("Le PC ne répond pas après le réveil : le Wake-on-LAN est-il activé ?")
             }
-            state = found
         }
         if !state.isRunning {
             phase = .starting
@@ -315,9 +320,16 @@ final class ServerStarter {
         }
     }
 
-    /// Attend que le lanceur réponde. Le paquet magique est de l'UDP : il est renvoyé
-    /// une fois par minute tant que le PC dort.
-    private func waitForLauncher(_ launcher: URL, wakeAgain account: UpSnapAccount?) async -> LauncherState? {
+    private enum Awaited {
+        case launcher(LauncherState)
+        /// Le serveur répond déjà, lancé à la main pendant l'attente : plus rien à faire.
+        case serverOnline
+    }
+
+    /// Attend que le lanceur réponde, ou le serveur lui-même. Le paquet magique est de
+    /// l'UDP : il est renvoyé une fois par minute tant que le PC dort.
+    private func waitForLauncher(_ launcher: URL, wakeAgain account: UpSnapAccount?, serverAddress: String,
+                                 status: ServerStatus) async -> Awaited? {
         let clock = ContinuousClock()
         let start = clock.now
         var lastWake = start
@@ -325,9 +337,10 @@ final class ServerStarter {
             guard (try? await Task.sleep(for: pollInterval)) != nil else { return nil }
             switch await reach(launcher) {
             case .launcher(let state):
-                return state
+                return .launcher(state)
             case .pcWithoutLauncher:
-                continue
+                await status.check(address: serverAddress)
+                if status.isOnline { return .serverOnline }
             case .unreachable:
                 if let account, clock.now - lastWake >= .seconds(60) {
                     lastWake = clock.now
