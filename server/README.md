@@ -178,27 +178,27 @@ iPhone ──Tailscale──▶ PC : /lanceur ──▶ lanceur.py (WSL2) ──
 
 ### 2. Les secrets du serveur, dans WSL2
 
-Le lanceur ne passe pas par `~/.bashrc` : il lit `~/.config/assimil/serveur.env`
+Le lanceur ne passe pas par `~/.bashrc` : il lit `~/.config/lalang/serveur.env`
 (une ligne `CLE=valeur` par réglage, hors du dépôt).
 
 ```bash
-mkdir -p ~/.config/assimil
-printf 'MISTRAL_API_KEY=…\n' > ~/.config/assimil/serveur.env
-chmod 600 ~/.config/assimil/serveur.env
+mkdir -p ~/.config/lalang
+printf 'MISTRAL_API_KEY=…\n' > ~/.config/lalang/serveur.env
+chmod 600 ~/.config/lalang/serveur.env
 ```
 
 Les autres variables du tableau ci-dessus s'y ajoutent de la même façon, et
 `ASSIMIL_PORT=6157` si le serveur n'écoute pas sur 8000 (le port que `tailscale serve`
 attend). Le journal du
-serveur va dans `~/.cache/assimil/serveur.log`.
+serveur va dans `~/.cache/lalang/serveur.log`.
 
 ### 3. Le lanceur, dans PowerShell en administrateur (Windows)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File \\wsl$\Ubuntu\home\<toi>\assimil-learning\server\lanceur\installer-tache.ps1
+powershell -ExecutionPolicy Bypass -File \\wsl$\Ubuntu\home\<toi>\projects\lalalang\server\lanceur\installer-tache.ps1
 ```
 
-Le script crée la tâche planifiée « Assimil - lanceur du serveur », ajoute
+Le script crée la tâche planifiée « lalang - lanceur du serveur », ajoute
 `tailscale serve --bg --set-path /lanceur 8001`, puis lance la tâche. Options :
 
 - `-SansMotDePasse` : pour un compte sans mot de passe. Windows refuse alors les tâches
@@ -206,7 +206,7 @@ Le script crée la tâche planifiée « Assimil - lanceur du serveur », ajoute
   lance à l'ouverture de session, sans fenêtre. Sans cette option, elle se lance au
   démarrage, session ouverte ou non, et Windows demande ton mot de passe.
 - `-Distro` (sinon la distribution par défaut) et `-Dossier` (sinon
-  `~/assimil-learning/server`).
+  `~/projects/lalalang/server`).
 
 Vérifier : `curl.exe http://localhost:8001/etat` sous Windows, puis
 `https://nom-du-pc….ts.net/lanceur/etat` sur l'iPhone.
