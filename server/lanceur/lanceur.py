@@ -29,8 +29,8 @@ from pathlib import Path
 
 DOSSIER_SERVEUR = Path(__file__).resolve().parent.parent
 # Les secrets (MISTRAL_API_KEY) et réglages du serveur, hors du dépôt public.
-FICHIER_ENV = Path(os.environ.get("ASSIMIL_LANCEUR_ENV", "~/.config/assimil/serveur.env")).expanduser()
-JOURNAL = Path(os.environ.get("ASSIMIL_LANCEUR_JOURNAL", "~/.cache/assimil/serveur.log")).expanduser()
+FICHIER_ENV = Path(os.environ.get("ASSIMIL_LANCEUR_ENV", "~/.config/lalang/serveur.env")).expanduser()
+JOURNAL = Path(os.environ.get("ASSIMIL_LANCEUR_JOURNAL", "~/.cache/lalang/serveur.log")).expanduser()
 PORT = int(os.environ.get("ASSIMIL_LANCEUR_PORT", "8001"))
 PORT_SERVEUR = int(os.environ.get("ASSIMIL_PORT", "8000"))
 DELAI_ARRET = 15

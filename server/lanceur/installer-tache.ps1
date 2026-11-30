@@ -2,7 +2,7 @@
 # et attend que l'app lui demande le serveur.
 #
 # À lancer dans PowerShell, en administrateur, depuis n'importe quel dossier :
-#   powershell -ExecutionPolicy Bypass -File \\wsl$\Ubuntu\home\<toi>\assimil-learning\server\lanceur\installer-tache.ps1
+#   powershell -ExecutionPolicy Bypass -File \\wsl$\Ubuntu\home\<toi>\projects\lalalang\server\lanceur\installer-tache.ps1
 #
 # Avec un mot de passe Windows, la tâche tourne au démarrage, session ouverte ou non :
 # Windows le demande et le garde chiffré, comme pour toute tâche planifiée.
@@ -13,8 +13,8 @@ param(
     # La distribution WSL du serveur. Vide : celle par défaut (`wsl -l -v` la marque d'une étoile).
     [string]$Distro = "",
     # Le dossier `server` du dépôt, vu de WSL.
-    [string]$Dossier = "~/assimil-learning/server",
-    [string]$NomTache = "Assimil - lanceur du serveur",
+    [string]$Dossier = "~/projects/lalalang/server",
+    [string]$NomTache = "lalang - lanceur du serveur",
     # Compte sans mot de passe : la tâche se lance à l'ouverture de session.
     [switch]$SansMotDePasse
 )
