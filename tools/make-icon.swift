@@ -2,7 +2,7 @@ import AppKit
 
 // Usage : swift tools/make-icon.swift
 //
-// Régénère l'icône lalang (AppIcon) depuis les SVG de tools/icone/ : claire, sombre,
+// Régénère l'icône lalalang (AppIcon) depuis les SVG de tools/icone/ : claire, sombre,
 // teintée (iOS 18+). Les deux formes en miroir sont un « ll », deux voix qui se
 // répondent. PNG 1024 × 1024 sans couche alpha, comme le veut l'App Store.
 let size = 1024
