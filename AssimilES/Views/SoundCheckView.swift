@@ -98,7 +98,7 @@ struct SoundCheckView: View {
                 Text("J'écoute tes sons…").foregroundStyle(StudyStyle.secondary)
             }
         case .micDenied:
-            hint("Le micro est refusé : autorise-le dans Réglages › lalang")
+            hint("Le micro est refusé : autorise-le dans Réglages › lalalang")
         case .failed(let reason):
             VStack(spacing: 8) {
                 Text(reason)

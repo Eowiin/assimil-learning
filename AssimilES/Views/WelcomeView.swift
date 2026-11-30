@@ -56,7 +56,7 @@ private struct WelcomeHello: View {
         .overlay {
             VStack(alignment: .leading, spacing: 0) {
                 Spacer()
-                Text("lalang")
+                Text("lalalang")
                     .font(.custom("Fraunces-SemiBold", size: 56, relativeTo: .largeTitle))
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("welcome-title")
@@ -297,7 +297,7 @@ private struct WelcomeVoicePage: View {
                     .foregroundStyle(StudyStyle.sage)
                     .accessibilityIdentifier("welcome-voice-granted")
             case .denied:
-                Label("Refusé pour l'instant. Tu pourras l'autoriser dans Réglages › lalang.",
+                Label("Refusé pour l'instant. Tu pourras l'autoriser dans Réglages › lalalang.",
                       systemImage: "mic.slash")
                     .foregroundStyle(StudyStyle.secondary)
             case .undetermined:
