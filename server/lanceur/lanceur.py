@@ -66,8 +66,15 @@ def trouver_uv() -> str:
     return "uv"
 
 
-def commande_serveur(port: int = PORT_SERVEUR) -> list[str]:
-    return [trouver_uv(), "run", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)]
+def commande_serveur(port: int = PORT_SERVEUR, dossier: Path = DOSSIER_SERVEUR) -> list[str]:
+    """Le uvicorn de l'environnement du projet, directement : sous la tâche planifiée,
+    `uv run` a pris celui d'Ubuntu (`/usr/bin/uvicorn`), sans FastAPI. `uv run` seulement
+    si l'environnement n'existe pas encore."""
+    reglages = ["app.main:app", "--host", "127.0.0.1", "--port", str(port)]
+    uvicorn = dossier / ".venv" / "bin" / "uvicorn"
+    if uvicorn.is_file():
+        return [str(uvicorn), *reglages]
+    return [trouver_uv(), "run", "uvicorn", *reglages]
 
 
 def port_serveur(env: dict[str, str]) -> int:
@@ -113,7 +120,7 @@ class Lanceur:
                 sortie = self.journal.open("wb")
                 try:
                     self.processus = subprocess.Popen(
-                        self.commande or commande_serveur(port_serveur(env)), cwd=self.dossier, env=env,
+                        self.commande or commande_serveur(port_serveur(env), self.dossier), cwd=self.dossier, env=env,
                         stdout=sortie, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                         # Son propre groupe : l'arrêt atteint aussi uvicorn, sous `uv run`.
                         start_new_session=True,
