@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from lanceur.lanceur import Lanceur, lire_env
+from lanceur.lanceur import Lanceur, commande_serveur, lire_env, port_serveur
 from lanceur.lanceur import routeur as routeur_lanceur
 
 DORT = [sys.executable, "-c", "import time; time.sleep(60)"]
@@ -129,3 +129,10 @@ def test_arreter_atteint_les_enfants(tmp_path):
             return
         time.sleep(0.05)
     pytest.fail("l'enfant tourne encore")
+
+
+def test_port_du_fichier_de_reglages():
+    assert port_serveur({"ASSIMIL_PORT": "6157"}) == 6157
+    assert port_serveur({}) == 8000
+    assert port_serveur({"ASSIMIL_PORT": "abc"}) == 8000
+    assert commande_serveur(6157)[-2:] == ["--port", "6157"]

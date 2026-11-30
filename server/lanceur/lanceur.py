@@ -66,8 +66,17 @@ def trouver_uv() -> str:
     return "uv"
 
 
-def commande_serveur() -> list[str]:
-    return [trouver_uv(), "run", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(PORT_SERVEUR)]
+def commande_serveur(port: int = PORT_SERVEUR) -> list[str]:
+    return [trouver_uv(), "run", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(port)]
+
+
+def port_serveur(env: dict[str, str]) -> int:
+    """`ASSIMIL_PORT` du fichier de réglages l'emporte : le port est celui que
+    `tailscale serve` attend."""
+    try:
+        return int(env.get("ASSIMIL_PORT", PORT_SERVEUR))
+    except ValueError:
+        return PORT_SERVEUR
 
 
 class Lanceur:
@@ -104,7 +113,7 @@ class Lanceur:
                 sortie = self.journal.open("wb")
                 try:
                     self.processus = subprocess.Popen(
-                        self.commande or commande_serveur(), cwd=self.dossier, env=env,
+                        self.commande or commande_serveur(port_serveur(env)), cwd=self.dossier, env=env,
                         stdout=sortie, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                         # Son propre groupe : l'arrêt atteint aussi uvicorn, sous `uv run`.
                         start_new_session=True,

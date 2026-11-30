@@ -187,7 +187,9 @@ printf 'MISTRAL_API_KEY=…\n' > ~/.config/assimil/serveur.env
 chmod 600 ~/.config/assimil/serveur.env
 ```
 
-Les autres variables du tableau ci-dessus s'y ajoutent de la même façon. Le journal du
+Les autres variables du tableau ci-dessus s'y ajoutent de la même façon, et
+`ASSIMIL_PORT=6157` si le serveur n'écoute pas sur 8000 (le port que `tailscale serve`
+attend). Le journal du
 serveur va dans `~/.cache/assimil/serveur.log`.
 
 ### 3. Le lanceur, dans PowerShell en administrateur (Windows)
