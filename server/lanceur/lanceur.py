@@ -67,13 +67,14 @@ def trouver_uv() -> str:
 
 
 def commande_serveur(port: int = PORT_SERVEUR, dossier: Path = DOSSIER_SERVEUR) -> list[str]:
-    """Le uvicorn de l'environnement du projet, directement : sous la tâche planifiée,
-    `uv run` a pris celui d'Ubuntu (`/usr/bin/uvicorn`), sans FastAPI. `uv run` seulement
-    si l'environnement n'existe pas encore."""
+    """Le Python de l'environnement du projet, avec `-m uvicorn`. Pas `.venv/bin/uvicorn` :
+    sa première ligne garde le chemin du dossier à la création de l'environnement, et ne
+    marche plus après un renommage. Pas `uv run` non plus : sous la tâche planifiée, il a
+    pris le uvicorn d'Ubuntu, sans FastAPI. `uv run` seulement sans environnement."""
     reglages = ["app.main:app", "--host", "127.0.0.1", "--port", str(port)]
-    uvicorn = dossier / ".venv" / "bin" / "uvicorn"
-    if uvicorn.is_file():
-        return [str(uvicorn), *reglages]
+    python = dossier / ".venv" / "bin" / "python"
+    if python.exists():
+        return [str(python), "-m", "uvicorn", *reglages]
     return [trouver_uv(), "run", "uvicorn", *reglages]
 
 
