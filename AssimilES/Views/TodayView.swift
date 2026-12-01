@@ -683,7 +683,7 @@ enum ServerLine: Equatable {
     static func make(address: String, state: ServerStatus.State, phase: ServerStarter.Phase,
                      workLeft: Bool) -> ServerLine? {
         guard workLeft else { return nil }
-        if phase != .stopping, let label = phase.label { return .starting(label) }
+        if phase != .stopping, phase != .shuttingDown, let label = phase.label { return .starting(label) }
         if case .online = state { return nil }
         if address.trimmingCharacters(in: .whitespaces).isEmpty { return .noAddress }
         if case .failed(let reason) = phase { return .failed(reason) }
