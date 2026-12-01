@@ -171,7 +171,7 @@ private struct WelcomeServerPage: View {
                 .foregroundStyle(StudyStyle.ink)
             field("Adresse du PC", placeholder: "nom-du-pc.reseau.ts.net", text: $settings.serverAddress,
                   id: "welcome-server-address")
-            field("UpSnap · adresse du NAS · facultatif", placeholder: "100.x.y.z", text: $settings.upSnapAddress,
+            field("UpSnap · adresse du NAS · facultatif", placeholder: "nas.xxxx.ts.net", text: $settings.upSnapAddress,
                   id: "welcome-upsnap-address")
             HStack(spacing: 10) {
                 TextField("Identifiant", text: $settings.upSnapUser)
