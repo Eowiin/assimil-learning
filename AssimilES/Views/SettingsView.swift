@@ -113,7 +113,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    TextField("100.x.y.z", text: $settings.upSnapAddress)
+                    TextField("nas.xxxx.ts.net:8090", text: $settings.upSnapAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
@@ -134,7 +134,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Réveil du PC · UpSnap")
                 } footer: {
-                    Text("UpSnap, sur le NAS, réveille le PC éteint. L'adresse Tailscale du NAS (port 8090 par défaut) "
+                    Text("UpSnap, sur le NAS, réveille le PC éteint. Le nom Tailscale du NAS (nas.xxxx.ts.net, port 8090 par défaut) "
                          + "et un compte UpSnap qui a le droit d'allumer le PC. Le nom du PC sert seulement si le "
                          + "compte voit plusieurs appareils. Vide : « Allumer le serveur » ne marche que PC allumé.")
                 }

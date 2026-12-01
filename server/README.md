@@ -217,17 +217,18 @@ UpSnap doit déjà réveiller le PC depuis son interface web. Ensuite :
 
 - Conseillé : un compte UpSnap pour l'app, avec seulement le droit d'allumer le PC
   (« power » sur cet appareil). Le compte administrateur marche aussi.
-- UpSnap doit être joignable par l'adresse Tailscale du NAS. Vérifier sur l'iPhone,
-  Tailscale connecté : `http://<IP Tailscale du NAS>:8090` ouvre UpSnap dans Safari (le
-  port est celui de ton installation).
+- UpSnap doit être joignable par le nom Tailscale du NAS. Vérifier sur l'iPhone,
+  Tailscale connecté : `http://<nom du NAS>.xxxx.ts.net:8090` ouvre UpSnap dans Safari
+  (le port est celui de ton installation).
 
 ### 5. Dans l'app
 
-Réglages, « Réveil du PC · UpSnap » : l'adresse Tailscale du NAS (`100.x.y.z`, port
-8090 par défaut, `100.x.y.z:5000` sinon), l'identifiant et le mot de passe du compte
-(gardé dans le trousseau), et le nom du PC dans UpSnap si le compte voit plusieurs
-appareils. Le NAS est joint en HTTP simple, à l'intérieur de Tailscale, qui chiffre
-déjà tout ; iOS l'accepte pour une adresse IP.
+Réglages, « Réveil du PC · UpSnap » : le nom Tailscale du NAS (`nas.xxxx.ts.net`, port
+8090 par défaut, `nas.xxxx.ts.net:5000` sinon), l'identifiant et le mot de passe du
+compte (gardé dans le trousseau), et le nom du PC dans UpSnap si le compte voit
+plusieurs appareils. UpSnap est joint en HTTP simple, à l'intérieur de Tailscale qui
+chiffre déjà tout : iOS l'accepte pour `*.ts.net` (exception dans `AssimilES-Info.plist`),
+pas pour une adresse IP `100.x.y.z`.
 
 Si le PC ne se réveille pas alors qu'UpSnap répond, désactive le démarrage rapide de
 Windows (Options d'alimentation), qui empêche souvent le réveil après un arrêt.
