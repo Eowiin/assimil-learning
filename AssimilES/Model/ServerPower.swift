@@ -177,6 +177,7 @@ final class ServerStarter {
         case starting
         case waitingForServer
         case stopping
+        case shuttingDown
         case failed(String)
 
         var label: String? {
@@ -188,6 +189,7 @@ final class ServerStarter {
             case .starting: "Lancement du serveur…"
             case .waitingForServer: "Chargement des modèles…"
             case .stopping: "Arrêt du serveur…"
+            case .shuttingDown: "Extinction du PC…"
             }
         }
     }
@@ -294,6 +296,25 @@ final class ServerStarter {
                                           contentType: "application/json", timeout: 30, session: session,
                                           as: LauncherState.self)
             phase = .idle
+        } catch {
+            phase = .failed(error.localizedDescription)
+        }
+        await status.check(address: serverAddress)
+    }
+
+    /// Éteindre le PC : le lanceur arrête le serveur, puis Windows. Le PC ne répond
+    /// plus quelques secondes après.
+    func shutDownPC(serverAddress: String, status: ServerStatus) async {
+        guard !isBusy, let base = HomeServer.baseURL(from: serverAddress) else { return }
+        struct Off: Decodable { let eteint: Bool }
+        phase = .shuttingDown
+        do {
+            _ = try await HomeServer.post("eteindre", base: ServerPower.launcherURL(base: base), body: Data(),
+                                          contentType: "application/json", timeout: 30, session: session,
+                                          as: Off.self)
+            phase = .idle
+        } catch ServerError.network {
+            phase = .failed("Le PC ne répond pas : il est peut-être déjà éteint")
         } catch {
             phase = .failed(error.localizedDescription)
         }

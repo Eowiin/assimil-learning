@@ -104,6 +104,10 @@ private final class FakeHome: @unchecked Sendable {
                 }
                 _running = true
                 return (200, Data(#"{"serveur":"lance","erreur":null}"#.utf8))
+            case "/lanceur/eteindre":
+                _running = false
+                _awake = false
+                return (200, Data(#"{"eteint":true}"#.utf8))
             case "/lanceur/arreter":
                 _stops += 1
                 _running = false
@@ -248,6 +252,19 @@ struct ServerStarterTests {
         #expect(starter.phase == .idle)
         #expect(status.isOnline)
         #expect(home.starts == 0)
+    }
+
+    @Test("Éteindre : le PC s'éteint, le voyant passe au rouge ; éteint, un message clair")
+    func shutDown() async {
+        let home = FakeHome(awake: true)
+        let (starter, status) = setup(home)
+        await starter.start(serverAddress: "pc-power.ts.net", upSnap: noAccount, status: status)
+        #expect(status.isOnline)
+        await starter.shutDownPC(serverAddress: "pc-power.ts.net", status: status)
+        #expect(starter.phase == .idle)
+        #expect(!status.isOnline)
+        await starter.shutDownPC(serverAddress: "pc-power.ts.net", status: status)
+        #expect(starter.phase == .failed("Le PC ne répond pas : il est peut-être déjà éteint"))
     }
 
     @Test("Arrêter : le lanceur arrête le serveur, le voyant passe au rouge")

@@ -10,6 +10,7 @@ struct SettingsView: View {
     @Environment(ServerStatus.self) private var server
     @Environment(ServerStarter.self) private var starter
     @State private var upSnapPassword = UpSnapPassword.read()
+    @State private var confirmShutdown = false
     @Query private var events: [StudyEvent]
     @Query private var sessions: [DailySession]
     @Query private var anchors: [CourseAnchor]
@@ -237,6 +238,19 @@ struct SettingsView: View {
             }
             .disabled(noServerAddress)
             .accessibilityIdentifier("server-start")
+        }
+        if starter.phase.label == nil {
+            Button("Éteindre le PC", systemImage: "moon.zzz", role: .destructive) { confirmShutdown = true }
+                .disabled(noServerAddress)
+                .accessibilityIdentifier("pc-shutdown")
+                .confirmationDialog("Éteindre le PC ?", isPresented: $confirmShutdown, titleVisibility: .visible) {
+                    Button("Éteindre le PC", role: .destructive) {
+                        Task { await starter.shutDownPC(serverAddress: settings.serverAddress, status: server) }
+                    }
+                } message: {
+                    Text("Le serveur s'arrête, puis Windows s'éteint dans les 5 secondes, "
+                         + "même si quelqu'un l'utilise.")
+                }
         }
         if case .failed(let reason) = starter.phase {
             Label(reason, systemImage: "exclamationmark.triangle.fill")

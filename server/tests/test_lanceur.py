@@ -144,3 +144,21 @@ def test_python_du_projet_d_abord(tmp_path):
     bin_.mkdir(parents=True)
     (bin_ / "python").write_text("")
     assert commande_serveur(8000, tmp_path)[:4] == [str(bin_ / "python"), "-m", "uvicorn", "app.main:app"]
+
+
+def test_eteindre_arrete_le_serveur_puis_windows(tmp_path):
+    l = lanceur(tmp_path, DORT)
+    appels = []
+    with servi(routeur_lanceur(l, eteindre=lambda: appels.append("windows"))) as base:
+        appel(base + "/demarrer", "POST")
+        assert appel(base + "/lanceur/eteindre", "POST") == (200, {"eteint": True})
+        assert appels == ["windows"]
+        assert appel(base + "/etat")[1]["serveur"] == "arrete"
+
+
+def test_eteindre_qui_echoue(tmp_path):
+    def panne():
+        raise OSError("shutdown.exe introuvable")
+    with servi(routeur_lanceur(lanceur(tmp_path, DORT), eteindre=panne)) as base:
+        code, corps = appel(base + "/eteindre", "POST")
+    assert code == 500 and "shutdown.exe introuvable" in corps["detail"]

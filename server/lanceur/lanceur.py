@@ -12,6 +12,7 @@ Routes (avec ou sans le préfixe `/lanceur`, que Tailscale peut retirer) :
 - `GET  /etat`      → `{"serveur": "arrete" | "lance", "depuis": s, "erreur": str | null}`
 - `POST /demarrer`  → démarre le serveur s'il ne tourne pas, rend l'état
 - `POST /arreter`   → l'arrête (SIGTERM, puis SIGKILL après 15 s), rend l'état
+- `POST /eteindre`  → arrête le serveur, puis éteint Windows dans 5 s
 """
 
 from __future__ import annotations
@@ -34,6 +35,8 @@ JOURNAL = Path(os.environ.get("ASSIMIL_LANCEUR_JOURNAL", "~/.cache/lalalang/serv
 PORT = int(os.environ.get("ASSIMIL_LANCEUR_PORT", "8001"))
 PORT_SERVEUR = int(os.environ.get("ASSIMIL_PORT", "8000"))
 DELAI_ARRET = 15
+# Le temps de répondre à l'app avant que Windows ne coupe le réseau.
+DELAI_EXTINCTION = 5
 
 
 def lire_env(chemin: Path) -> dict[str, str]:
@@ -76,6 +79,12 @@ def commande_serveur(port: int = PORT_SERVEUR, dossier: Path = DOSSIER_SERVEUR) 
     if python.exists():
         return [str(python), "-m", "uvicorn", *reglages]
     return [trouver_uv(), "run", "uvicorn", *reglages]
+
+
+def eteindre_windows() -> None:
+    """`shutdown.exe` de Windows, joint depuis WSL par l'interopérabilité."""
+    commande = shutil.which("shutdown.exe") or "/mnt/c/Windows/System32/shutdown.exe"
+    subprocess.run([commande, "/s", "/t", str(DELAI_EXTINCTION)], check=True, capture_output=True, timeout=15)
 
 
 def port_serveur(env: dict[str, str]) -> int:
@@ -173,7 +182,7 @@ class Lanceur:
         return " / ".join(fin) or "journal vide"
 
 
-def routeur(lanceur: Lanceur) -> type[BaseHTTPRequestHandler]:
+def routeur(lanceur: Lanceur, eteindre=eteindre_windows) -> type[BaseHTTPRequestHandler]:
     class Gestionnaire(BaseHTTPRequestHandler):
         def _chemin(self) -> str:
             chemin = self.path.split("?", 1)[0].rstrip("/")
@@ -202,6 +211,14 @@ def routeur(lanceur: Lanceur) -> type[BaseHTTPRequestHandler]:
                     self._repondre(200, lanceur.demarrer())
                 case "/arreter":
                     self._repondre(200, lanceur.arreter())
+                case "/eteindre":
+                    lanceur.arreter()
+                    try:
+                        eteindre()
+                    except (OSError, subprocess.SubprocessError) as erreur:
+                        self._repondre(500, {"detail": f"Extinction impossible : {erreur}"})
+                    else:
+                        self._repondre(200, {"eteint": True})
                 case _:
                     self._repondre(404, {"detail": "Route inconnue"})
 
