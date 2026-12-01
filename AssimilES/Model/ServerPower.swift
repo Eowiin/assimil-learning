@@ -28,8 +28,9 @@ enum ServerPower {
         base.appending(path: "lanceur")
     }
 
-    /// L'adresse d'UpSnap. Le NAS se joint par son adresse Tailscale, en HTTP simple
-    /// (iOS l'accepte pour une adresse IP) : `100.64.0.2` devient `http://100.64.0.2:8090`.
+    /// L'adresse d'UpSnap. Le NAS se joint par son nom Tailscale, en HTTP simple : iOS
+    /// l'accepte pour `*.ts.net` (Info.plist), pas pour une adresse IP. `nas.x.ts.net`
+    /// devient `http://nas.x.ts.net:8090`.
     static func upSnapURL(from input: String) -> URL? {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
