@@ -37,15 +37,23 @@ extension StudyBlock {
     }
 }
 
-/// Un bloc de la séance : son contenu, le temps passé, « Bloc fait » et « Passer ».
+/// Un bloc de la séance : son contenu, le temps passé, et un seul bouton pour la suite.
+/// La séance s'enchaîne sur place, bloc après bloc, sans repasser par l'accueil : un
+/// bloc dont une partie est faite compte fait, sinon passé (pas de choix à faire).
 ///
 /// Le temps du bloc court tant qu'il est ouvert, écrans qu'il ouvre compris (la révision,
 /// la prononciation) : c'est lui qui s'affiche et qui vise quelques minutes (`DailyPlanner.minutesPerBlock`). Ces écrans inscrivent
 /// déjà leur temps d'étude ; le bloc n'inscrit que le sien propre, sans compter deux fois.
 struct StudyBlockView: View {
-    let block: StudyBlock
     let session: StudySession
     let pack: CurriculumPack
+    @State private var block: StudyBlock
+
+    init(block: StudyBlock, session: StudySession, pack: CurriculumPack) {
+        self.session = session
+        self.pack = pack
+        _block = State(initialValue: block)
+    }
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -68,17 +76,16 @@ struct StudyBlockView: View {
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("block-time")
                 }
-                Button("Bloc fait") { finish(skipped: false) }
+                Button(Self.continueTitle(after: block, partDone: partDone)) { finish() }
                     .buttonStyle(StudyPrimaryButtonStyle())
-                    .accessibilityIdentifier("block-complete")
-                Button("Passer ce bloc") { finish(skipped: true) }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("block-skip")
+                    .accessibilityIdentifier("block-continue")
             }
             .padding(20)
             .frame(maxWidth: 600, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        // Un bloc neuf repart de zéro et en haut de l'écran : rien du précédent ne le suit.
+        .id(block)
         .background(StudyStyle.paper)
         .sessionChrome(block.title,
                        step: ((StudyBlock.allCases.firstIndex(of: block) ?? 0) + 1, StudyBlock.allCases.count))
@@ -104,16 +111,36 @@ struct StudyBlockView: View {
 
     @ViewBuilder
     private var content: some View {
-        switch block {
-        case .surgery:
-            SurgeryBlockContent(session: session, pack: pack) { childOpen = true }
-        case .absorption:
-            AbsorptionBlockContent(session: session, pack: pack)
-        case .conversation:
-            ConversationBlockContent(session: session, pack: pack) { childOpen = true }
-        case .automation:
-            AutomationBlockContent(session: session, pack: pack) { childOpen = true }
+        Group {
+            switch block {
+            case .surgery:
+                SurgeryBlockContent(session: session, pack: pack) { childOpen = true }
+            case .absorption:
+                AbsorptionBlockContent(session: session, pack: pack)
+            case .conversation:
+                ConversationBlockContent(session: session, pack: pack) { childOpen = true }
+            case .automation:
+                AutomationBlockContent(session: session, pack: pack) { childOpen = true }
+            }
         }
+    }
+
+    /// Une partie du bloc est faite (la micro-leçon, le texte lu, le jeu de rôle…).
+    private var partDone: Bool {
+        Self.hasPart(of: block, in: session.blocks)
+    }
+
+    nonisolated static func hasPart(of block: StudyBlock, in blocks: StudyBlockProgress) -> Bool {
+        blocks.parts.keys.contains { $0.hasPrefix(block.rawValue + ".") }
+    }
+
+    /// « Continuer · Absorption », « Passer · Absorption », ou la fin de la séance.
+    nonisolated static func continueTitle(after block: StudyBlock, partDone: Bool) -> String {
+        let all = StudyBlock.allCases
+        guard let index = all.firstIndex(of: block), index + 1 < all.count else {
+            return partDone ? "Terminer la séance" : "Passer et terminer la séance"
+        }
+        return (partDone ? "Continuer · " : "Passer · ") + all[index + 1].title
     }
 
     /// « 4 min 12 s » ; l'heure n'est pas visée, mais elle s'affiche.
@@ -122,16 +149,20 @@ struct StudyBlockView: View {
         return "\(total / 60) min \(String(format: "%02d", total % 60)) s"
     }
 
-    private func finish(skipped: Bool) {
+    private func finish() {
         let seconds = clock.take()
-        if skipped {
-            StudySessionProgress.skip(block, seconds: seconds, in: session, at: .now)
-        } else {
+        if partDone {
             StudySessionProgress.complete(block, seconds: seconds, in: session, at: .now)
+        } else {
+            StudySessionProgress.skip(block, seconds: seconds, in: session, at: .now)
         }
         StudyTime.record(ownClock.take(), as: .adaptive, in: context)
         try? context.save()
-        dismiss()
+        if let next = session.blocks.next {
+            withAnimation { block = next }
+        } else {
+            dismiss()
+        }
     }
 
     /// Parti sans finir : le temps est gardé dans le bloc.

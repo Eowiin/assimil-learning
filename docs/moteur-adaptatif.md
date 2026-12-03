@@ -336,6 +336,11 @@ verdict.
    - **Décision (6b, 6c)** : en A0-A1, le serveur transcrit avec l'amorce bilingue ;
      le français est repéré par l'IA, au récapitulatif ; un bouton « Je ne sais pas le
      dire » couvre le mot qui manque. À retirer s'il ne sert pas.
+   - **Retiré le 2026-12-03** : en vraie séance, l'écoute bilingue écrivait en
+     français des mots dits en espagnol (« y tú » devenu « et tu », « París »
+     « Paris »), que le récapitulatif comptait comme des fautes. Le serveur impose
+     l'espagnol à tous les niveaux ; le français passe par « Je ne sais pas le dire ».
+     Le paragraphe suivant décrit l'écoute d'avant.
    - **6b, le serveur** (`Ecoute`, `langue_d_ecoute`, `MotCherche`) :
      - **L'écoute** : `es` (l'espagnol imposé) à partir de l'A2 et sans profil ;
        `bilingue` en A0-A1 (la langue détectée par morceau, `AMORCE_BILINGUE`) ; `fr`

@@ -39,7 +39,7 @@ struct ConversationBlockContent: View {
                     .foregroundStyle(StudyStyle.accent)
                     .accessibilityIdentifier("roleplay-tally")
             }
-            // Fait, il se refait, mais « Bloc fait » redevient l'action principale.
+            // Fait, il se refait, mais « Continuer » redevient l'action principale.
             if done {
                 Button("Refaire le jeu de rôle", systemImage: "bubble.left.and.bubble.right", action: open)
                     .buttonStyle(.bordered)
