@@ -363,18 +363,15 @@ AUDIO = {"audio": ("tour.m4a", b"audio-du-tour", "audio/mp4")}
 
 
 def test_langue_d_ecoute():
-    assert langue_d_ecoute(None) == "es"
-    assert langue_d_ecoute(Profil(level="A0")) == "bilingue"
-    assert langue_d_ecoute(Profil(level="A1")) == "bilingue"
-    assert langue_d_ecoute(Profil(level="A2")) == "es"
-    assert langue_d_ecoute(Profil(level="B1"), demande=True) == "fr"
-    assert langue_d_ecoute(None, demande=True) == "fr"
+    assert langue_d_ecoute() == "es"
+    assert langue_d_ecoute(demande=True) == "fr"
 
 
-@pytest.mark.parametrize(("niveau", "attendue"), [("A0", "bilingue"), ("B1", "es")])
-def test_turn_ecoute_selon_le_niveau(client, faux, niveau, attendue):
+@pytest.mark.parametrize("niveau", ["A0", "A1", "B1"])
+def test_turn_ecoute_en_espagnol_a_tous_les_niveaux(client, faux, niveau):
+    """Même un débutant : l'écoute bilingue écrivait en français des mots dits en espagnol."""
     client.post("/conversation/turn", data={"profile": json.dumps({"level": niveau})}, files=AUDIO)
-    assert faux.langue == attendue
+    assert faux.langue == "es"
 
 
 def test_turn_sans_profil_ecoute_en_espagnol(client, faux):
@@ -388,7 +385,7 @@ def test_sans_la_variable_aucune_prise_n_est_gardee(client):
     assert client.app.state.prises is None
 
 
-def test_les_prises_des_debutants_sont_gardees_au_format_de_l_essai(client, faux, tmp_path):
+def test_les_prises_sont_gardees_au_format_de_l_essai(client, faux, tmp_path):
     client.app.state.prises = Carnet(tmp_path / "prises")
     historique = json.dumps([{"role": "assistant", "content": "¿Qué quieres comer?"}])
     for _ in range(2):
@@ -401,11 +398,10 @@ def test_les_prises_des_debutants_sont_gardees_au_format_de_l_essai(client, faux
     assert notes["1"]["replique"] == "¿Qué quieres comer?"
 
 
-@pytest.mark.parametrize(("niveau", "demande"), [("B1", False), ("A0", True)])
-def test_seules_les_prises_ecoutees_dans_les_deux_langues_sont_gardees(client, tmp_path, niveau, demande):
+def test_une_demande_en_francais_n_est_pas_gardee(client, tmp_path):
     client.app.state.prises = Carnet(tmp_path)
     client.post("/conversation/turn", files=AUDIO,
-                data={"profile": json.dumps({"level": niveau}), "ask": str(demande).lower()})
+                data={"profile": json.dumps({"level": "A0"}), "ask": "true"})
     assert list(tmp_path.iterdir()) == []
 
 

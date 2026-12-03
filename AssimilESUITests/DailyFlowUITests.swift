@@ -451,10 +451,9 @@ final class DailyFlowUITests: XCTestCase {
         tap(app.buttons["session-quit"])
         XCTAssertTrue(app.buttons["surgery-microlesson"].waitForExistence(timeout: 5))
         snapshot(app, "seance-chirurgie")
-        tap(app.buttons["block-complete"])
-        XCTAssertTrue(app.buttons["block-absorption"].waitForExistence(timeout: 5))
-        waitEnabled(app.buttons["block-absorption"])
-        tap(app.buttons["block-absorption"])
+        // Un seul bouton, qui enchaîne sur le bloc suivant sans repasser par l'accueil.
+        XCTAssertEqual(app.buttons["block-continue"].label, "Continuer · Absorption")
+        tap(app.buttons["block-continue"])
         // Le texte imaginaire, préparé dès l'écran de la séance : la traduction à la
         // demande, les mots nouveaux annoncés.
         XCTAssertTrue(app.staticTexts["absorption-sentence-0"].waitForExistence(timeout: 5))
@@ -464,12 +463,11 @@ final class DailyFlowUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["absorption-new-words"].exists)
         XCTAssertTrue(app.buttons["absorption-play-all"].exists)
         snapshot(app, "seance-absorption")
-        tap(app.buttons["block-skip"])
-        waitEnabled(app.buttons["block-conversation"])
-        XCTAssertTrue(app.buttons["block-absorption"].label.contains("Passé"), app.buttons["block-absorption"].label)
-        snapshot(app, "seance-adaptative-avancee")
+        tap(app.buttons["block-continue"])
         // Le bloc 3 : le jeu de rôle, une réponse, puis le récapitulatif et l'objectif jugé.
-        tap(app.buttons["block-conversation"])
+        // Rien n'y est fait encore : le bouton passe le bloc.
+        XCTAssertTrue(app.buttons["roleplay-start"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["block-continue"].label, "Passer · Automatisation")
         tap(app.buttons["roleplay-start"])
         XCTAssertTrue(app.staticTexts["conversation-intro"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["conversation-intro"].label.hasPrefix("Jeu de rôle"))
@@ -496,13 +494,10 @@ final class DailyFlowUITests: XCTestCase {
         XCTAssertTrue(tally.waitForExistence(timeout: 5))
         XCTAssertTrue(tally.label.contains("1 emploi réussi sur 2"), tally.label)
         snapshot(app, "seance-conversation")
-        tap(app.buttons["block-complete"])
-        waitEnabled(app.buttons["block-automation"])
-        XCTAssertTrue(app.buttons["start-adaptive"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["start-adaptive"].label.contains("Bloc 4 sur 4"), app.buttons["start-adaptive"].label)
+        XCTAssertEqual(app.buttons["block-continue"].label, "Continuer · Automatisation")
+        tap(app.buttons["block-continue"])
 
         // Le bloc 4 : la rafale (décompte, une réponse, récapitulatif), puis l'écrit.
-        tap(app.buttons["start-adaptive"])
         tap(app.buttons["automation-speed"])
         XCTAssertTrue(app.staticTexts["conversation-countdown"].waitForExistence(timeout: 5))
         tap(app.buttons["conversation-mic"])
@@ -540,8 +535,11 @@ final class DailyFlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["automation-writing"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["automation-writing"].label.contains("Corrigé"), app.buttons["automation-writing"].label)
         snapshot(app, "seance-automatisation")
-        tap(app.buttons["block-complete"])
+        XCTAssertEqual(app.buttons["block-continue"].label, "Terminer la séance")
+        tap(app.buttons["block-continue"])
+        // La séance finie, retour à l'accueil.
         XCTAssertTrue(app.descendants(matching: .any)["adaptive-done"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["block-absorption"].label.contains("Fait"), app.buttons["block-absorption"].label)
         XCTAssertTrue(app.buttons["new-cycle"].exists)
         snapshot(app, "seance-faite")
 
