@@ -6,6 +6,9 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @Environment(PackStore.self) private var packs
     @State private var selectedTab = 0
+    @Query private var placements: [PlacementResult]
+    /// L'accueil vient de se refermer : le test de niveau s'ouvre sur Aujourd'hui.
+    @State private var openPlacement = false
 
     var body: some View {
         if let pack = packs.assimil {
@@ -22,11 +25,16 @@ struct RootView: View {
         }
     }
 
+    private var welcomeShown: Binding<Bool> {
+        Binding(get: { WelcomeView.isNeeded(done: settings.welcomeDone, hasPlacement: !placements.isEmpty) },
+                set: { if !$0 { settings.welcomeDone = true } })
+    }
+
     /// Les quatre onglets de la maquette (`docs/refonte-cadence.md`). Les réglages
     /// s'ouvrent depuis Aujourd'hui.
     private func tabs(manifest: Manifest) -> some View {
         TabView(selection: $selectedTab) {
-            TodayView()
+            TodayView(openPlacement: $openPlacement)
                 .tabItem { Label("Aujourd'hui", systemImage: "calendar") }
                 .tag(0)
             ParcoursView(openToday: { selectedTab = 0 })
@@ -40,7 +48,17 @@ struct RootView: View {
                 .tag(3)
         }
         .tint(StudyStyle.accent)
+        .fullScreenCover(isPresented: welcomeShown) {
+            WelcomeView {
+                settings.welcomeDone = true
+                selectedTab = 0
+                openPlacement = true
+            }
+            .interactiveDismissDisabled()
+        }
         .task {
+            // Une installation qui a déjà un test, commencé ou validé, n'a pas besoin d'accueil.
+            if !settings.welcomeDone && !placements.isEmpty { settings.welcomeDone = true }
             // Migration : le parcours part de l'ancienne leçon réglée à la main.
             DailyCourseStore(context: context, manifest: manifest).ensureAnchor(legacyLesson: settings.currentLesson)
         }

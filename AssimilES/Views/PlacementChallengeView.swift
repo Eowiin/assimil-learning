@@ -33,9 +33,7 @@ struct ChallengeView: View {
     private func question(_ challenge: PlacementChallenge) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Défi \(session.number) · niveau \(session.level)")
-                    .font(.sans(.subheadline))
-                    .foregroundStyle(.secondary)
+                SectionCaption("Défi \(session.number) · niveau \(session.level)")
                     .accessibilityIdentifier("challenge-number")
                 Text(challenge.instruction)
                     .font(.sans(.headline))
@@ -80,8 +78,9 @@ struct ChallengeView: View {
     private var waiting: some View {
         VStack(spacing: 12) {
             ProgressView()
+                .tint(StudyStyle.accent)
             Text("Le PC corrige tes réponses…")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(StudyStyle.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier("challenge-judging")
@@ -90,15 +89,15 @@ struct ChallengeView: View {
     private func failure(_ reason: String) -> some View {
         VStack(spacing: 12) {
             Text(reason)
-                .foregroundStyle(.red)
+                .foregroundStyle(StudyStyle.accent)
                 .multilineTextAlignment(.center)
             Text("Tes réponses sont gardées : rien n'est perdu.")
                 .font(.sans(.subheadline))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(StudyStyle.secondary)
             Button("Réessayer", systemImage: "arrow.clockwise") {
                 Task { await session.retry() }
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(StudySecondaryButtonStyle())
             .accessibilityIdentifier("challenge-retry")
         }
         .padding(20)
@@ -145,29 +144,29 @@ struct PlacementResultView: View {
                          ? "Un cran sous celui des défis (\(calibration?.testedLevel ?? "")) : la conversation a "
                            + "montré beaucoup de fautes à l'oral."
                          : "Le premier niveau dont tu n'as pas montré les trois quarts des objectifs.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(StudyStyle.secondary)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(ChallengeWalk.outcomes(records), id: \.level) { outcome in
                         Label(Self.line(outcome),
                               systemImage: outcome.passed ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(outcome.passed ? StudyStyle.accent : .secondary)
+                            .foregroundStyle(outcome.passed ? StudyStyle.sage : StudyStyle.secondary)
                     }
                     if let calibration, !calibration.skipped {
                         Label(Self.line(calibration), systemImage: "bubble.left.and.text.bubble.right")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(StudyStyle.secondary)
                             .accessibilityIdentifier("placement-calibration")
                     }
                     if let sounds = result.placementDetails.sounds, !sounds.skipped {
                         Label(Self.line(sounds), systemImage: "mouth")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(StudyStyle.secondary)
                             .accessibilityIdentifier("placement-sounds")
                     }
                     if let vocabulary = result.placementDetails.vocabulary {
                         Label("Vocabulaire : environ \(VocabularyTest.rounded(vocabulary.estimate).formatted()) mots "
                               + "(\(vocabulary.level))", systemImage: "character.book.closed")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(StudyStyle.secondary)
                     }
                 }
 
@@ -184,7 +183,7 @@ struct PlacementResultView: View {
                     Text("Les objectifs des niveaux en dessous sont considérés comme acquis, sauf ceux que tu "
                          + "as ratés ici : ils reviendront dans les séances.")
                         .font(.sans(.footnote))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(StudyStyle.secondary)
                 }
 
                 Button(level == proposed ? "Valider le niveau \(level)" : "Valider le niveau \(level) à la place") {
@@ -215,12 +214,12 @@ struct PlacementResultView: View {
                   systemImage: Self.symbol(record.verdict))
                 .font(.sans(.subheadline, .semibold))
                 .foregroundStyle(Self.color(record.verdict))
-            if let challenge { Text(challenge.prompt).font(.sans(.footnote)).foregroundStyle(.secondary) }
+            if let challenge { Text(challenge.prompt).font(.sans(.footnote)).foregroundStyle(StudyStyle.secondary) }
             Text(record.answer.isEmpty ? "Sans réponse" : "« \(record.answer) »")
                 .font(.sans(.footnote))
             Text(record.analysis)
                 .font(.sans(.footnote))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(StudyStyle.secondary)
         }
     }
 
@@ -259,9 +258,9 @@ struct PlacementResultView: View {
 
     static func color(_ verdict: ChallengeVerdict) -> Color {
         switch verdict {
-        case .shown: StudyStyle.accent
-        case .correctNotShown: .orange
-        case .wrong: .red
+        case .shown: StudyStyle.sage
+        case .correctNotShown: StudyStyle.ochre
+        case .wrong: StudyStyle.accent
         }
     }
 }

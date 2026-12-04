@@ -11,9 +11,7 @@ struct SoundCheckView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if let sentence = check.current {
-                        Text("Phrase \(check.index + 1) sur \(check.sentences.count)")
-                            .font(.sans(.subheadline, .semibold))
-                            .foregroundStyle(.secondary)
+                        SectionCaption("Phrase \(check.index + 1) sur \(check.sentences.count)")
                             .accessibilityIdentifier("sounds-progress")
                         Text(sentence)
                             .font(.serif())
@@ -70,7 +68,7 @@ struct SoundCheckView: View {
                 .font(.system(size: 30, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 84, height: 84)
-                .background(recording ? Color.red : StudyStyle.button, in: Circle())
+                .background(recording ? StudyStyle.heroEnd : StudyStyle.button, in: Circle())
                 .symbolEffect(.pulse, isActive: recording)
                 .contentTransition(.symbolEffect(.replace))
         }
@@ -96,23 +94,23 @@ struct SoundCheckView: View {
             hint("Je t'écoute… touche pour envoyer")
         case .judging:
             HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("J'écoute tes sons…").foregroundStyle(.secondary)
+                ProgressView().controlSize(.small).tint(StudyStyle.accent)
+                Text("J'écoute tes sons…").foregroundStyle(StudyStyle.secondary)
             }
         case .micDenied:
-            hint("Le micro est refusé : autorise-le dans Réglages › Assimil")
+            hint("Le micro est refusé : autorise-le dans Réglages › lalalang")
         case .failed(let reason):
             VStack(spacing: 8) {
                 Text(reason)
                     .font(.sans(.subheadline))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(StudyStyle.accent)
                     .multilineTextAlignment(.center)
                 HStack {
                     Button("Renvoyer", systemImage: "arrow.clockwise") { Task { await check.retry() } }
                         .accessibilityIdentifier("sounds-retry")
                     Button("Passer la phrase") { check.skip() }
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(StudySecondaryButtonStyle(compact: true))
             }
             .padding(.horizontal, 20)
         case .finished:
@@ -123,7 +121,7 @@ struct SoundCheckView: View {
     private func hint(_ text: String) -> some View {
         Text(text)
             .font(.sans(.subheadline))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(StudyStyle.secondary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 20)
     }

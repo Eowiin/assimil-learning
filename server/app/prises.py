@@ -3,7 +3,7 @@
 En conversation, Whisper réécrit parfois une prise mélangée tout en espagnol ou tout
 en français. Les 20 prises lues de l'essai (`essais/crosstalk.py`) ne le montrent
 pas : il faut les vraies. Si `ASSIMIL_GARDER_PRISES` nomme un dossier, chaque prise
-écoutée dans les deux langues (A0, A1) y est rangée, au format de l'essai :
+écoutée en espagnol (pas les demandes « Je ne sais pas le dire ») y est rangée, au format de l'essai :
 `01.m4a`, `02.m4a`… et, dans `entendu.json`, ce que le serveur a compris.
 
 Rien ne sort du PC, et sans la variable, rien n'est gardé. Pour s'en servir, voir

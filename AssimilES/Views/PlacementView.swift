@@ -58,8 +58,20 @@ struct PlacementView: View {
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(StudyStyle.paper)
-        .sessionChrome("Test de niveau")
+        .sessionChrome("Test de niveau", step: step.map { ($0, 4) })
         .onAppear(perform: resume)
+    }
+
+    /// La partie en cours, sur quatre : vocabulaire, défis, conversation, sons. Rien
+    /// au résultat.
+    private var step: Int? {
+        switch stage {
+        case .intro, .vocabulary, .vocabularyDone: 1
+        case .challenges: 2
+        case .calibrationIntro, .calibration: 3
+        case .soundsIntro, .sounds: 4
+        case .result, .completed: nil
+        }
     }
 
     /// Un passage en cours reprend où il en était : après les défis s'ils sont finis
@@ -107,13 +119,14 @@ struct PlacementView: View {
     private func soundsIntro(_ result: PlacementResult, working: String) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                SectionCaption("Partie 4 · Sons")
                 Text("Tes sons")
-                    .font(.serif(.title2))
+                    .font(.serif(.title))
                 Text("Lis \(pack.soundSentences.count) phrases à voix haute, une fois chacune, sans t'appliquer "
                      + "plus que d'habitude. Le PC repère les sons qu'un francophone rate : le th anglais, "
                      + "la jota, le r espagnol, le v dit comme un b.")
                 Text("Ça ne change pas ton niveau : les séances travailleront tes sons faibles.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(StudyStyle.secondary)
                 Button("Commencer") {
                     guard let service = server.pronunciation else {
                         return save(.skippedOutcome, in: result, working: working)
@@ -154,13 +167,14 @@ struct PlacementView: View {
     private func calibrationIntro(_ result: PlacementResult, working: String) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                SectionCaption("Partie 3 · Conversation")
                 Text("Une courte conversation")
-                    .font(.serif(.title2))
+                    .font(.serif(.title))
                 Text("Les défis te placent en \(working). Pour le vérifier à l'oral, l'IA te parle à ce niveau "
                      + "et tu réponds \(CalibrationOutcome.turns) fois, sans préparer.")
                 Text("Si plus de la moitié de tes phrases sont à corriger, le test te proposera le niveau "
                      + "d'en dessous. C'est toi qui valides.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(StudyStyle.secondary)
                 Button("Commencer la conversation") {
                     guard let service = server.conversation else { return skipCalibration(result, working: working) }
                     withAnimation { stage = .calibration(result, workingLevel: working, service) }
@@ -218,15 +232,16 @@ struct PlacementView: View {
     private var intro: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                SectionCaption("Partie 1 · Vocabulaire")
                 Text("Ton vocabulaire")
-                    .font(.serif(.title2))
+                    .font(.serif(.title))
                 Text("Des mots espagnols s'affichent un par un, des plus courants aux plus rares. "
                      + "Réponds « Je connais » seulement si tu sais ce que le mot veut dire.")
                 Text("Certains mots sont inventés. Dire oui à un mot inventé fait baisser le score : "
                      + "dans le doute, réponds non.")
                 Text("Environ 80 mots, 4 minutes. Le test s'arrête plus tôt si les mots deviennent trop rares. "
                      + "Viennent ensuite des phrases à compléter ou à traduire, corrigées par le PC.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(StudyStyle.secondary)
                 Button("Commencer", action: startVocabulary)
                     .buttonStyle(StudyPrimaryButtonStyle())
                     .padding(.top, 8)
@@ -250,7 +265,7 @@ struct PlacementView: View {
                         .font(.serif(.title3))
                 }
                 Text("La séance du jour partira de là. Tu pourras refaire le test dans les Réglages.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(StudyStyle.secondary)
                 Button("Fermer") { dismiss() }
                     .buttonStyle(StudyPrimaryButtonStyle())
                     .accessibilityIdentifier("placement-close")
@@ -290,9 +305,16 @@ struct VocabularyTestView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            ProgressView(value: run.progress)
-                .tint(StudyStyle.accent)
-                .accessibilityLabel("Avancement du test")
+            HStack {
+                SectionCaption("Ton vocabulaire")
+                Spacer()
+                Text("\(Int((run.progress * 100).rounded())) %")
+                    .font(.mono(.caption, .semibold))
+                    .foregroundStyle(StudyStyle.accent)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Avancement du test")
+            .accessibilityValue("\(Int((run.progress * 100).rounded())) %")
             Spacer()
             Text(run.current?.text ?? "")
                 .font(.custom("Fraunces-SemiBold", size: 40, relativeTo: .largeTitle))
@@ -352,7 +374,7 @@ struct VocabularyResultView: View {
                         .accessibilityIdentifier("vocab-test-estimate")
                     Text("Vocabulaire de niveau \(outcome.level)")
                         .font(.serif(.title3))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(StudyStyle.secondary)
                 }
                 Text("C'est le nombre de mots que tu reconnais parmi les 5 000 plus courants.")
                 // Un pourcentage seul (« 0 % de oui ») se lisait comme le taux de oui de
@@ -360,16 +382,16 @@ struct VocabularyResultView: View {
                 Text(Self.pseudowordLine(outcome) + " " + Self.pseudowordMeaning(outcome))
                     .accessibilityIdentifier("vocab-test-pseudowords")
                 if !outcome.isReliable {
-                    Label("Beaucoup de oui aux mots inventés : l'estimation est peu sûre. "
-                          + "Refais le test en ne répondant oui qu'aux mots dont tu connais le sens.",
-                          systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
+                    Text("Beaucoup de oui aux mots inventés : l'estimation est peu sûre. "
+                     + "Refais le test en ne répondant oui qu'aux mots dont tu connais le sens.")
+                        .foregroundStyle(StudyStyle.ink)
+                        .marginNote()
                         .accessibilityIdentifier("vocab-test-unreliable")
                 }
                 if serverReady {
                     Text("La suite : des phrases à compléter ou à traduire, une quinzaine, de ton niveau "
                          + "vers le haut. Le PC les corrige par paquets.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(StudyStyle.secondary)
                     Button("Continuer : les défis", action: next)
                         .buttonStyle(StudyPrimaryButtonStyle())
                         .accessibilityIdentifier("placement-challenges")
@@ -377,10 +399,10 @@ struct VocabularyResultView: View {
                     Label("La suite, des phrases à compléter ou à traduire, est corrigée par le PC : "
                           + "allume-le et lance le serveur. Ce résultat est gardé d'ici là.",
                           systemImage: "desktopcomputer")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(StudyStyle.secondary)
                 }
                 Button("Refaire le test de vocabulaire", systemImage: "arrow.clockwise", action: redo)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(StudySecondaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("vocab-test-redo")
             }
             .padding(20)
