@@ -5,9 +5,13 @@ import SwiftData
 /// puis « Au programme », la liste ouverte des quatre blocs, séparés par des filets.
 /// La leçon Assimil, la conversation libre et la prononciation suivent sous « En plus ».
 struct TodayView: View {
+    /// L'accueil vient de se refermer : ouvrir le test de niveau.
+    @Binding var openPlacement: Bool
+
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var clock: DayClock
     @Environment(ServerStatus.self) private var server
+    @Environment(ServerStarter.self) private var starter
     @Environment(AbsorptionPreparer.self) private var absorption
     @Environment(VoicePreparer.self) private var voices
     @Environment(\.modelContext) private var context
@@ -65,6 +69,13 @@ struct TodayView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         hero(topInset: geometry.safeAreaInsets.top)
+                        if let line = serverLine {
+                            serverRow(line)
+                                .padding(.horizontal, 24)
+                                .padding(.top, 12)
+                                .frame(maxWidth: 600)
+                                .frame(maxWidth: .infinity)
+                        }
                         program
                             .padding(.horizontal, 24)
                             .padding(.top, 20)
@@ -131,6 +142,11 @@ struct TodayView: View {
             }
             // La séance adaptative du jour se prépare une fois par jour, dès l'accueil, et
             // dès qu'un placement est validé (sinon elle attendrait le lendemain).
+            .onChange(of: openPlacement, initial: true) {
+                guard openPlacement else { return }
+                openPlacement = false
+                showPlacement = true
+            }
             .task(id: "\(clock.today.timeIntervalSince1970)-\(placements.filter(\.isCompleted).count)") {
                 guard let pack else { return }
                 _ = try? DailyPlanner.today(pack: pack, now: DayClock.systemNow(), in: context)
@@ -240,6 +256,54 @@ struct TodayView: View {
             .placementDetails.vocabulary
         else { return "Ton vocabulaire, pour situer ton niveau" }
         return "Vocabulaire : environ \(VocabularyTest.rounded(vocabulary.estimate).formatted()) mots (\(vocabulary.level))"
+    }
+
+    // MARK: - PC éteint
+
+    /// Il reste à faire aujourd'hui : le test, ou une séance pas finie.
+    private var workLeft: Bool {
+        !placementDone || todaySession?.blocks.isDone != true
+    }
+
+    private var serverLine: ServerLine? {
+        ServerLine.make(address: settings.serverAddress, state: server.state, phase: starter.phase,
+                        workLeft: workLeft)
+    }
+
+    private func serverRow(_ line: ServerLine) -> some View {
+        HStack(spacing: 14) {
+            if case .starting = line {
+                ProgressView().controlSize(.mini).tint(StudyStyle.ochre).frame(width: 10)
+            } else {
+                Circle().fill(line.isFailure ? StudyStyle.accent : StudyStyle.ochre).frame(width: 10, height: 10)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(line.title)
+                    .font(.sans(.subheadline, .semibold))
+                    .foregroundStyle(StudyStyle.ink)
+                Text(line.detail)
+                    .font(.sans(.footnote))
+                    .foregroundStyle(StudyStyle.secondary)
+                    .lineLimit(3)
+            }
+            Spacer(minLength: 8)
+            if let action = line.action {
+                Button(action) {
+                    if case .noAddress = line { return showSettings = true }
+                    Task {
+                        await starter.start(serverAddress: settings.serverAddress, upSnap: settings.upSnap,
+                                            status: server)
+                    }
+                }
+                .buttonStyle(StudySecondaryButtonStyle(compact: true))
+                .accessibilityIdentifier("server-line-action")
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(StudyStyle.surface, in: RoundedRectangle(cornerRadius: 14))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("server-line")
     }
 
     private func open(_ block: StudyBlock, in session: StudySession) {
@@ -605,5 +669,56 @@ struct HeroRings: Shape {
         path.addEllipse(in: CGRect(x: center.x - 42 * scale, y: center.y - 42 * scale,
                                    width: 84 * scale, height: 84 * scale))
         return path
+    }
+}
+
+/// La ligne « PC éteint » d'Aujourd'hui : elle n'apparaît que si le serveur manque et
+/// qu'il reste à faire, et allume le serveur sans passer par les Réglages.
+enum ServerLine: Equatable {
+    case noAddress
+    case off
+    case starting(String)
+    case failed(String)
+
+    static func make(address: String, state: ServerStatus.State, phase: ServerStarter.Phase,
+                     workLeft: Bool) -> ServerLine? {
+        guard workLeft else { return nil }
+        if phase != .stopping, phase != .shuttingDown, let label = phase.label { return .starting(label) }
+        if case .online = state { return nil }
+        if address.trimmingCharacters(in: .whitespaces).isEmpty { return .noAddress }
+        if case .failed(let reason) = phase { return .failed(reason) }
+        if case .offline = state { return .off }
+        return nil
+    }
+
+    var title: String {
+        switch self {
+        case .noAddress: "Pas de PC réglé"
+        case .off: "PC éteint"
+        case .starting(let label): label
+        case .failed: "Le serveur ne s'allume pas"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .noAddress, .off: "La conversation, la voix et la correction attendent le serveur."
+        case .starting: "Le PC peut mettre deux ou trois minutes à démarrer."
+        case .failed(let reason): reason
+        }
+    }
+
+    var action: String? {
+        switch self {
+        case .noAddress: "Régler"
+        case .off: "Allumer"
+        case .starting: nil
+        case .failed: "Réessayer"
+        }
+    }
+
+    var isFailure: Bool {
+        if case .failed = self { return true }
+        return false
     }
 }

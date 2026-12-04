@@ -367,10 +367,10 @@ def create_app(moteurs: Moteurs | None = None, charger: bool = True,
             raise HTTPException(422, "Il faut un audio ou un texte.")
         with verrou:
             if audio is not None:
-                son, ecoute_en = audio.file.read(), langue_d_ecoute(profil, ask)
+                son, ecoute_en = audio.file.read(), langue_d_ecoute(ask)
                 compris, ecoute = chrono(m.ecouter, son, derniere_replique(historique), ecoute_en)
                 carnet: Carnet | None = request.app.state.prises
-                if carnet is not None and ecoute_en == "bilingue":
+                if carnet is not None and ecoute_en == "es":
                     carnet.garder(son, audio.filename, compris, derniere_replique(historique))
             else:
                 compris, ecoute = text.strip(), None

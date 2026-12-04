@@ -24,6 +24,8 @@ final class AppSettings: ObservableObject {
     /// Le nom du PC dans UpSnap. Vide : le seul appareil que le compte voit.
     @AppStorage("upSnapDevice") var upSnapDevice: String = ""
     /// Le texte des répliques de l'IA. Masqué, on travaille l'oreille : un appui le montre.
+    /// L'accueil d'une installation neuve est passé (`WelcomeView`).
+    @AppStorage("welcomeDone") var welcomeDone: Bool = false
     @AppStorage("conversationShowsText") var conversationShowsText: Bool = true
 
     var upSnap: UpSnapAccount {
