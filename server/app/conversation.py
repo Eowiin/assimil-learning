@@ -220,15 +220,14 @@ class Message(BaseModel):
     ask: bool = False
 
 
-# Les niveaux où l'on répond parfois en français : le serveur écoute les deux langues.
+# Les niveaux où l'on cherche ses mots : le récapitulatif relève les mots cherchés.
 DEBUTANTS = ("A0", "A1")
 
 
-def langue_d_ecoute(profil: Profil | None, demande: bool = False) -> str:
-    """`fr` pour une demande, `bilingue` en A0-A1, `es` sinon (essai du 2026-11-25)."""
-    if demande:
-        return "fr"
-    return "bilingue" if profil is not None and profil.level in DEBUTANTS else "es"
+def langue_d_ecoute(demande: bool = False) -> str:
+    """`fr` pour une demande « Je ne sais pas le dire », `es` sinon. Plus d'écoute
+    bilingue en A0-A1 (retirée le 2026-12-03, voir `moteurs.Ecoute`)."""
+    return "fr" if demande else "es"
 
 
 def _pour_l_ia(message: Message) -> dict:
@@ -245,9 +244,8 @@ class Moteurs(Protocol):
     def ecouter(self, audio: bytes, contexte: str | None = None, langue: str = "es") -> str:
         """La transcription d'un enregistrement (n'importe quel format lu par ffmpeg).
         `contexte` : la dernière réplique de l'IA, que Whisper peut recevoir pour
-        mieux reconnaître les mots qu'elle vient d'employer. `langue` : `es` (imposé),
-        `bilingue` (espagnol et français, A0-A1) ou `fr` (une demande « Je ne sais pas
-        le dire »)."""
+        mieux reconnaître les mots qu'elle vient d'employer. `langue` : `es` (imposé) ou
+        `fr` (une demande « Je ne sais pas le dire »)."""
         ...
 
     def repondre(self, messages: list[dict]) -> str:

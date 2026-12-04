@@ -114,7 +114,7 @@ PC n'entre dans le dépôt public :
 | `ASSIMIL_WHISPER` | `large-v3-turbo` | le modèle Whisper |
 | `ASSIMIL_APPAREIL` | `cuda` | `cpu` pour essayer sans carte graphique |
 | `ASSIMIL_WHISPER_CONTEXTE` | désactivé | `1` : Whisper reçoit la dernière réplique de l'IA comme amorce. À l'essai (`essais/whisper_contexte.py`) |
-| `ASSIMIL_GARDER_PRISES` | désactivé | un dossier (`essais/sortie/prises`) : chaque prise écoutée dans les deux langues (A0, A1) y est gardée, pour l'essai du crosstalk (`app/prises.py`) |
+| `ASSIMIL_GARDER_PRISES` | désactivé | un dossier (`essais/sortie/prises`) : chaque prise écoutée en espagnol y est gardée, pour l'essai du crosstalk (`app/prises.py`) |
 | `ASSIMIL_PRONONCIATION_MODELE` | `xlsr53` | le wav2vec2 de la prononciation : `xlsr53`, `lv60` ou `cnam` |
 
 Les phrases de l'apprenant (conversation, écrit, placement) partent chez Mistral ; sans
@@ -144,6 +144,94 @@ Si la prononciation ou la langue ne se chargent pas, le serveur démarre quand m
 
 `gpu` vaut `null` quand `nvidia-smi` ne répond pas dans WSL2. Dans ce cas, le pilote
 NVIDIA de Windows n'est pas vu, et les modèles tourneront sur le processeur.
+
+## Allumer le serveur depuis l'app
+
+Réglages, Serveur, « Allumer le serveur » : l'app réveille le PC s'il dort, démarre le
+serveur, et attend que le voyant passe au vert. « Arrêter le serveur » rend la carte
+graphique. Le serveur ne démarre jamais tout seul : seulement à la demande.
+
+```
+iPhone ──Tailscale──▶ NAS : UpSnap ──Wake-on-LAN──▶ PC
+iPhone ──Tailscale──▶ PC : /lanceur ──▶ lanceur.py (WSL2) ──▶ uvicorn
+```
+
+- Le **réveil** passe par [UpSnap](https://github.com/seriousm4x/UpSnap), sur le NAS,
+  toujours allumé et sur le réseau de la maison. L'iPhone ne peut pas envoyer le paquet
+  Wake-on-LAN lui-même : c'est une diffusion locale, qui ne traverse pas Tailscale.
+  L'app se connecte à UpSnap avec un compte et appelle son réveil.
+- Le **lanceur** (`lanceur/`) tourne dans WSL2 dès que Windows démarre, session
+  ouverte ou non. Il ne charge rien : il démarre et arrête le serveur sur demande.
+  Bibliothèque standard seulement.
+
+### 1. Le PC : Wake-on-LAN et mot de passe
+
+- Le Wake-on-LAN activé dans le BIOS et dans les propriétés de la carte réseau
+  (Gestionnaire de périphériques, onglet Gestion de l'alimentation et Avancé). Note
+  l'adresse MAC de la carte : `ipconfig /all`, ligne « Adresse physique ».
+- Conseillé : un mot de passe sur le compte Windows, puisque le réveil à distance
+  allume un PC qu'on n'a pas devant soi. Windows Hello (code PIN, visage) garde
+  l'ouverture rapide. Sans mot de passe, ça marche aussi (étape 3).
+- Avec un mot de passe : Tailscale en **Run unattended** (icône de Tailscale,
+  Preferences). Sans ça, il ne se connecte qu'une fois la session ouverte, et le PC
+  réveillé resterait injoignable devant l'écran de verrouillage.
+
+### 2. Les secrets du serveur, dans WSL2
+
+Le lanceur ne passe pas par `~/.bashrc` : il lit `~/.config/lalalang/serveur.env`
+(une ligne `CLE=valeur` par réglage, hors du dépôt).
+
+```bash
+mkdir -p ~/.config/lalalang
+printf 'MISTRAL_API_KEY=…\n' > ~/.config/lalalang/serveur.env
+chmod 600 ~/.config/lalalang/serveur.env
+```
+
+Les autres variables du tableau ci-dessus s'y ajoutent de la même façon, et
+`ASSIMIL_PORT=6157` si le serveur n'écoute pas sur 8000 (le port que `tailscale serve`
+attend). Le journal du
+serveur va dans `~/.cache/lalalang/serveur.log`.
+
+### 3. Le lanceur, dans PowerShell en administrateur (Windows)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File \\wsl$\Ubuntu\home\<toi>\projects\lalalang\server\lanceur\installer-tache.ps1
+```
+
+Le script crée la tâche planifiée « lalalang - lanceur du serveur », ajoute
+`tailscale serve --bg --set-path /lanceur 8001`, puis lance la tâche. Options :
+
+- `-SansMotDePasse` : pour un compte sans mot de passe. Windows refuse alors les tâches
+  « session ouverte ou non », mais ouvre la session tout seul au démarrage : la tâche se
+  lance à l'ouverture de session, sans fenêtre. Sans cette option, elle se lance au
+  démarrage, session ouverte ou non, et Windows demande ton mot de passe.
+- `-Distro` (sinon la distribution par défaut) et `-Dossier` (sinon
+  `~/projects/lalalang/server`).
+
+Vérifier : `curl.exe http://localhost:8001/etat` sous Windows, puis
+`https://nom-du-pc….ts.net/lanceur/etat` sur l'iPhone.
+
+### 4. Le réveil : UpSnap, sur le NAS
+
+UpSnap doit déjà réveiller le PC depuis son interface web. Ensuite :
+
+- Conseillé : un compte UpSnap pour l'app, avec seulement le droit d'allumer le PC
+  (« power » sur cet appareil). Le compte administrateur marche aussi.
+- UpSnap doit être joignable par le nom Tailscale du NAS. Vérifier sur l'iPhone,
+  Tailscale connecté : `http://<nom du NAS>.xxxx.ts.net:8090` ouvre UpSnap dans Safari
+  (le port est celui de ton installation).
+
+### 5. Dans l'app
+
+Réglages, « Réveil du PC · UpSnap » : le nom Tailscale du NAS (`nas.xxxx.ts.net`, port
+8090 par défaut, `nas.xxxx.ts.net:5000` sinon), l'identifiant et le mot de passe du
+compte (gardé dans le trousseau), et le nom du PC dans UpSnap si le compte voit
+plusieurs appareils. UpSnap est joint en HTTP simple, à l'intérieur de Tailscale qui
+chiffre déjà tout : iOS l'accepte pour `*.ts.net` (exception dans `AssimilES-Info.plist`),
+pas pour une adresse IP `100.x.y.z`.
+
+Si le PC ne se réveille pas alors qu'UpSnap répond, désactive le démarrage rapide de
+Windows (Options d'alimentation), qui empêche souvent le réveil après un arrêt.
 
 ## La langue
 

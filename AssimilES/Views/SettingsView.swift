@@ -8,6 +8,9 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.manifest) private var manifest
     @Environment(ServerStatus.self) private var server
+    @Environment(ServerStarter.self) private var starter
+    @State private var upSnapPassword = UpSnapPassword.read()
+    @State private var confirmShutdown = false
     @Query private var events: [StudyEvent]
     @Query private var sessions: [DailySession]
     @Query private var anchors: [CourseAnchor]
@@ -99,14 +102,41 @@ struct SettingsView: View {
                         .accessibilityLabel("Adresse du serveur")
                     LabeledContent("État") { serverState }
                     Button("Tester la connexion", systemImage: "arrow.clockwise") { checkServer() }
-                        .disabled(settings.serverAddress.trimmingCharacters(in: .whitespaces).isEmpty
-                                  || server.state == .checking)
+                        .disabled(noServerAddress || server.state == .checking || starter.isBusy)
+                    powerButton
                 } header: {
                     Text("Serveur")
                 } footer: {
                     Text("Le PC de la maison, joint par Tailscale, à la maison comme dehors. "
                          + "Sans lui, l'app marche comme avant : seuls les modules qui en ont besoin "
                          + "disparaissent de l'accueil.")
+                }
+
+                Section {
+                    TextField("nas.xxxx.ts.net:8090", text: $settings.upSnapAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                        .accessibilityLabel("Adresse d'UpSnap")
+                        .accessibilityIdentifier("upsnap-address")
+                    TextField("Identifiant", text: $settings.upSnapUser)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .textContentType(.username)
+                        .accessibilityIdentifier("upsnap-user")
+                    SecureField("Mot de passe", text: $upSnapPassword)
+                        .textContentType(.password)
+                        .onChange(of: upSnapPassword) { UpSnapPassword.save(upSnapPassword) }
+                        .accessibilityIdentifier("upsnap-password")
+                    TextField("Nom du PC dans UpSnap (facultatif)", text: $settings.upSnapDevice)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("upsnap-device")
+                } header: {
+                    Text("Réveil du PC · UpSnap")
+                } footer: {
+                    Text("UpSnap, sur le NAS, réveille le PC éteint. Le nom Tailscale du NAS (nas.xxxx.ts.net, port 8090 par défaut) "
+                         + "et un compte UpSnap qui a le droit d'allumer le PC. Le nom du PC sert seulement si le "
+                         + "compte voit plusieurs appareils. Vide : « Allumer le serveur » ne marche que PC allumé.")
                 }
 
                 Section {
@@ -177,6 +207,56 @@ struct SettingsView: View {
 
     private func checkServer() {
         Task { await server.check(address: settings.serverAddress) }
+    }
+
+    private var noServerAddress: Bool {
+        settings.serverAddress.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// Allumer le serveur, PC éteint compris, ou l'arrêter pour rendre la carte graphique.
+    @ViewBuilder
+    private var powerButton: some View {
+        if let label = starter.phase.label {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(label)
+            }
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("server-power-progress")
+        } else if server.isOnline {
+            Button("Arrêter le serveur", systemImage: "power") {
+                Task { await starter.stop(serverAddress: settings.serverAddress, status: server) }
+            }
+            .accessibilityIdentifier("server-stop")
+        } else {
+            Button("Allumer le serveur", systemImage: "power") {
+                Task {
+                    await starter.start(serverAddress: settings.serverAddress, upSnap: settings.upSnap,
+                                        status: server)
+                }
+            }
+            .disabled(noServerAddress)
+            .accessibilityIdentifier("server-start")
+        }
+        if starter.phase.label == nil {
+            Button("Éteindre le PC", systemImage: "moon.zzz", role: .destructive) { confirmShutdown = true }
+                .disabled(noServerAddress)
+                .accessibilityIdentifier("pc-shutdown")
+                .confirmationDialog("Éteindre le PC ?", isPresented: $confirmShutdown, titleVisibility: .visible) {
+                    Button("Éteindre le PC", role: .destructive) {
+                        Task { await starter.shutDownPC(serverAddress: settings.serverAddress, status: server) }
+                    }
+                } message: {
+                    Text("Le serveur s'arrête, puis Windows s'éteint dans les 5 secondes, "
+                         + "même si quelqu'un l'utilise.")
+                }
+        }
+        if case .failed(let reason) = starter.phase {
+            Label(reason, systemImage: "exclamationmark.triangle.fill")
+                .labelStyle(StatusLabelStyle(color: .red))
+                .font(.sans(.footnote))
+        }
     }
 
     /// Le dossier est déplacé, pas copié, vers l'emplacement choisi : rien ne

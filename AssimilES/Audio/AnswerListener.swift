@@ -52,7 +52,7 @@ final class AnswerListener: ObservableObject {
         } else {
             recorder.handBack()
             phase = .failed(key: key, message: recorder.micDenied
-                ? "Micro non autorisé : Réglages → lalang → Micro."
+                ? "Micro non autorisé : Réglages → lalalang → Micro."
                 : "Enregistrement impossible.")
         }
     }
